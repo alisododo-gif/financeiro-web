@@ -29,6 +29,10 @@ BEGIN
      OR (s.nspname='financeiropro_operacoes' AND p.proname='expire_runtime_state_v1') LOOP
   EXECUTE 'DROP FUNCTION '||f.name;
  END LOOP;
+ -- Não há mais período de teste.
+ def=replace(pg_get_functiondef('public.fp_access_v1(bigint,text)'::regprocedure),chr(13),'');
+ def=replace(def,'Seu teste de 7 dias terminou. Entre em contato para contratar. Após confirmar o pagamento, o administrador liberará seu acesso.','Seu acesso terminou. Entre em contato com o administrador.');
+ EXECUTE def;
 END $migration$;
 DROP VIEW IF EXISTS public.recebimentos_hoje;
 DROP TABLE public.contas_receber, public.metas, public.orcamentos, financeiropro_operacoes.telegram_daily_alerts, financeiropro_operacoes.signup_limits;

@@ -1,7 +1,7 @@
 export const adminLayout=String.raw`
 const tabbar=node('div');tabbar.className='admin-tabs';tabbar.setAttribute('role','tablist');tabbar.setAttribute('aria-label','Administração');
 const panes={};let tabIndex=0;
-for(const [key,label]of [['clients','Clientes do sistema'],['plans','Planos e teste de 7 dias'],['users','Acesso por usuário'],['backup','Cópia de segurança']]){
+for(const [key,label]of [['clients','Clientes do sistema'],['plans','Módulos padrão'],['users','Acesso por usuário'],['backup','Cópia de segurança']]){
  const tab=node('button',label),pane=node('section');tab.type='button';tab.id='admin-tab-'+key;tab.setAttribute('role','tab');tab.setAttribute('aria-controls','admin-pane-'+key);pane.id='admin-pane-'+key;pane.setAttribute('role','tabpanel');pane.setAttribute('aria-labelledby',tab.id);panes[key]=pane;tabbar.append(tab);admin.append(pane);
  const activate=()=>{for(const b of tabbar.children){const selected=b===tab;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;panes[b.id.replace('admin-tab-','')].hidden=!selected;}};
  tab.onclick=activate;if(tabIndex++===0)activate();else{tab.setAttribute('aria-selected','false');tab.tabIndex=-1;pane.hidden=true;}
