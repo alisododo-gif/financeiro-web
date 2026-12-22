@@ -11,6 +11,13 @@ export const staticPaths=[
  '/manifest.webmanifest','/app-sw.js','/site/styles.css','/site/script.js'
 ];
 export const staticRoutes={version:1,include:['/*'],exclude:['/static/*','/manifest.webmanifest','/app-sw.js','/site/styles.css','/site/script.js']};
+// O Pages recebe um único arquivo: o conteúdo do site é incorporado no lugar da importação.
+export async function pagesWorkerSource(){
+ const line="import {marketingFiles} from './ui-site-gerado.mjs';";
+ const source=await fs.readFile(path.join(root,'pages-proxy.mjs'),'utf8'),site=await fs.readFile(path.join(root,'ui-site-gerado.mjs'),'utf8');
+ if(!source.startsWith(line))throw Error('Importação do site não encontrada em pages-proxy.mjs');
+ return site.replace('export const','const')+source.slice(line.length).trimStart();
+}
 export async function buildPagesStatic(outDir=path.join(root,'pages-dist')){
  await fs.mkdir(outDir,{recursive:true});const manifest={},assets=[];
  for(const name of staticPaths){
@@ -41,8 +48,9 @@ export async function buildPagesStatic(outDir=path.join(root,'pages-dist')){
 `;
  await fs.writeFile(path.join(outDir,'_routes.json'),JSON.stringify(staticRoutes));
  await fs.writeFile(path.join(outDir,'_headers'),headers);
- await fs.copyFile(path.join(root,'pages-proxy.mjs'),path.join(outDir,'_worker.js'));
- const bundle={manifest,assets,routes:staticRoutes,headers,worker:await fs.readFile(path.join(root,'pages-proxy.mjs'),'utf8')};
+ const pagesWorker=await pagesWorkerSource();
+ await fs.writeFile(path.join(outDir,'_worker.js'),pagesWorker);
+ const bundle={manifest,assets,routes:staticRoutes,headers,worker:pagesWorker};
  await fs.mkdir(path.join(root,'qa'),{recursive:true});
  await fs.writeFile(path.join(root,'qa/pages-static-upload.json'),JSON.stringify(bundle));
  return {files:assets.length,bytes:assets.reduce((n,a)=>n+Buffer.from(a.value,'base64').length,0),outDir};

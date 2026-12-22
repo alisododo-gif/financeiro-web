@@ -18,7 +18,7 @@ test('clean address serves login directly and old links preserve inactivity reas
  const r=await worker.fetch(new Request(origin+'/'),{LEGACY_API:{fetch:async request=>{assert.equal(new URL(request.url).pathname,'/app');return new Response('<html><head></head><body>Login</body></html>');}}});assert.equal(r.status,200);assert.match(await r.text(),/Login/);
  const redirect=await worker.fetch(new Request(origin+'/app?motivo=inatividade'),{});assert.equal(redirect.headers.get('location'),origin+'/?motivo=inatividade');
 });
-test('login omits redundant heading and top operations link',async()=>{const r=await worker.fetch(new Request(origin+'/'),{...env,LEGACY_API:{fetch:async()=>new Response('<html><head></head><body><h1>Acesse seu financeiro</h1><form>Login</form></body></html>')}});const html=await r.text();assert.doesNotMatch(html,/Acesse seu financeiro|Abrir opera/);assert.match(html,/<form>Login<\/form>/);});
+test('login omits redundant heading and top operations link',async()=>{const r=await worker.fetch(new Request(origin+'/'),env);const html=await r.text();assert.doesNotMatch(html,/Acesse seu financeiro|Abrir opera/);assert.match(html,/<form id="login-form">/);});
 
 test('navigation is isolated from dashboard globals',()=>{new vm.Script('const labels={};const lab=null;let panel;'+navigation);});
 test('financial modules are integrated without frames',async()=>{const r=await worker.fetch(new Request(origin+'/static/financial-panel.js'),env);const body=await r.text();new vm.Script(body);assert.match(body,/attachShadow/);assert.doesNotMatch(navigation,/createElement\('iframe'\)/);});

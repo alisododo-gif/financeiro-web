@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "ui": "node migration/build-ui.mjs",
     "test": "node --test migration/*.test.mjs",
-    "build": "node migration/build-pages-static.mjs"
+    "build": "npm run ui && node migration/build-pages-static.mjs"
   },
   "engines": {
     "node": ">=22"

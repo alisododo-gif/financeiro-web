@@ -31,6 +31,8 @@ Os testes usam dados sintéticos e substitutos dos serviços. Não iniciam o bot
 
 ## Estrutura
 
+As telas principais ficam em arquivos comuns, dentro de `migration/ui`: `app.*` (login, painel e admin), `financeiro.*` (lançamentos, cartões, clientes e demais módulos), `premium.css` (aparência) e `site/` (página de apresentação). Depois de editar, execute `npm run ui` para gerar `ui-gerado.mjs` e `ui-site-gerado.mjs`, que não devem ser editados à mão. Os marcadores `/*@inserir:nome*/` recebem regras compartilhadas com o servidor.
+
 `migration/release/worker.mjs` é a entrada do Worker; os módulos em `migration/` completam a aplicação. `migration/build-pages-static.mjs` gera os arquivos públicos em `migration/pages-dist/` e o manifesto de upload em `migration/qa/`. `migration/schema/` contém scripts de banco de diferentes etapas da implantação; não execute todos como instalador nem reaplique scripts históricos em produção.
 
 Consulte [correções da auditoria](AUDIT-FIXES-2026-11-20.md), [recuperação](RECOVERY.md), [publicação](DEPLOYMENT.md) e [consolidação inicial](RELEASE-2026-11-20.md).

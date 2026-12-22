@@ -1,5 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';
-import {optimizeDashboardSource} from './dashboard-runtime.mjs';
+import fs from 'node:fs';
+const app=fs.readFileSync(new URL('./ui/app.js',import.meta.url),'utf8');
+const section=(from,to)=>{const start=app.indexOf(from),end=app.indexOf(to,start);assert.ok(start>=0&&end>start,from);return app.slice(start,end);};
+const overviewCache=section('let fpMovementRead=null','function renderFlow(')+app.slice(app.indexOf('function fpInvalidateOverview(){'));
 import worker from './release/worker.mjs';
 import {script} from './release/financeiro.mjs';
 import {parityScript} from './parity.mjs';
@@ -25,7 +28,7 @@ test('annual charts include previous-year credit for the current invoice year an
   assert.equal(input.p_usuario,1);assert.equal(input.p_modulo,'visao_geral');assert.equal(input.p_acao,'listar');assert.deepEqual(input.p_dados,{ano:'2027'});
  }finally{globalThis.fetch=prior;}
 });
-function fixture(){let year='2026';const calls=[],listeners={};const context=vm.createContext({Date,URLSearchParams,MutationObserver:class{observe(){}},document:{getElementById:()=>null,addEventListener:(n,f)=>listeners[n]=f},api:path=>new Promise((resolve,reject)=>calls.push({path,resolve,reject}))});vm.runInContext("const $=()=>({value:year});let loadedMovements=null,loadedYear=null,dashboardSerial=0;function dashboard(){}",Object.assign(context,{year}));vm.runInContext(optimizeDashboardSource('async function allMovements(){}\nfunction renderFlow(){}'),context);return {context,calls,listeners,read:()=>vm.runInContext('allMovements()',context),year:y=>{context.year=y;}};}
+function fixture(){let year='2026';const calls=[],listeners={};const context=vm.createContext({Date,URLSearchParams,MutationObserver:class{observe(){}},document:{getElementById:()=>null,addEventListener:(n,f)=>listeners[n]=f},api:path=>new Promise((resolve,reject)=>calls.push({path,resolve,reject}))});vm.runInContext("const $=()=>({value:year});let loadedMovements=null,loadedYear=null,dashboardSerial=0;function dashboard(){}",Object.assign(context,{year}));vm.runInContext(overviewCache,context);return {context,calls,listeners,read:()=>vm.runInContext('allMovements()',context),year:y=>{context.year=y;}};}
 test('annual read shares concurrent request and retries after failure',async()=>{const f=fixture(),a=f.read(),b=f.read();assert.equal(f.calls.length,1);f.calls[0].reject(Error('temporary'));await Promise.allSettled([a,b]);const c=f.read();assert.equal(f.calls.length,2);f.calls[1].resolve({registros:[{id:1}]});assert.equal((await c)[0].id,1);await f.read();assert.equal(f.calls.length,2);});
 test('late year response cannot overwrite current year cache',async()=>{const f=fixture(),old=f.read();f.year('2027');const current=f.read();f.calls[1].resolve({registros:[{id:2027}]});await current;f.calls[0].resolve({registros:[{id:2026}]});await old;assert.equal((await f.read())[0].id,2027);assert.equal(f.calls.length,2);});
 test('logout invalidates both cached and in-flight personal data',async()=>{const f=fixture(),old=f.read();f.listeners['fp:session-reset']();f.calls[0].resolve({registros:[{id:1}]});await old;const next=f.read();assert.equal(f.calls.length,2);f.calls[1].resolve({registros:[]});await next;});

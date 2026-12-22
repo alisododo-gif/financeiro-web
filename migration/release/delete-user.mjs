@@ -20,25 +20,3 @@ export async function deleteUserEndpoint(request,env){
   return reply(result);
  }catch{return reply({erro:'Não foi possível concluir. Confira a lista antes de tentar novamente.'},503);}
 }
-export function simplifyDeleteConfirmation(source){
- const start=source.indexOf(" }else if(action==='excluir'){");
- const end=source.indexOf(' }else{return;}',start);
- if(start<0||end<0)throw Error('Fluxo administrativo não encontrado');
- return source.slice(0,start)+` }else if(action==='excluir'){
-  const typed=await window.fpPrompt('Excluir o usuário '+name+'? Digite o nome exato para continuar.');
-  if(typed===null)return;
-  if(typed!==name){adminMessage('O nome informado não confere. Nada foi excluído.');return;}
-  btn.disabled=true;
-  try{
-   const preview=await adminWrite('admin/usuarios/'+encodeURIComponent(user.id)+'/exclusao','POST',{confirmar:typed});
-   const labels={movimentacoes:'movimentações',recebimentos:'recebimentos',clientes:'clientes',cartoes:'cartões',contas:'contas',metas:'metas',orcamentos:'orçamentos',operacoes:'operações',permissoes:'permissões',atalhos:'acessos de atalhos',alertas:'alertas',historico_acesso:'registros de acesso'};
-   const summary=Object.entries(preview.contagens||{}).filter(([,n])=>n>0).map(([key,n])=>n+' '+(labels[key]||key)).join(', ');
-   const question=preview.total>0?'Confirma excluir '+name+' e TODOS os dados vinculados? Serão removidos: '+summary+'. Não há desfazer.':'Confirma excluir definitivamente '+name+'? Não há dados vinculados e não há desfazer.';
-   if(!await window.fpDialog(question))return;
-   await adminWrite('admin/usuarios/'+encodeURIComponent(user.id),'DELETE',{confirmar:typed,apagar_dados:preview.total>0,versao:preview.versao});
-   await loadAdmin();adminMessage('Usuário e dados vinculados excluídos.',true);
-  }catch(error){adminMessage(error.message);}finally{btn.disabled=false;}
-  return;
-`+source.slice(end);
-}
-

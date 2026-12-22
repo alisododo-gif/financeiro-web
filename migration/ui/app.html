@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#112139">
+  <title>FinanceiroPro Web</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <script defer src="/static/app.js"></script>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b111b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FinanceiroPro Web"><link rel="apple-touch-icon" sizes="180x180" href="/static/app-icon-v2-180.png"><link rel="icon" type="image/png" sizes="32x32" href="/static/app-icon-v2-32.png"><script defer src="/static/mobile-app.js"></script><link rel="stylesheet" href="/static/premium.css?v=mobile-parity-3"><script defer src="/static/production-navigation.js"></script><script defer src="/static/experience.js?v=mobile-parity-3"></script><script defer src="/static/parity.js"></script><script defer src="/static/signup.js"></script><script defer src="/static/access.js"></script><style id="fp-admin-tab-contrast">#admin-content .admin-tabs [role="tab"]{color:var(--ink)!important;background:var(--surface-2)!important;border:1px solid var(--line)!important}#admin-content .admin-tabs [role="tab"][aria-selected="true"]{color:var(--accent-ink)!important;background:var(--accent)!important;border-color:var(--accent)!important}#admin-content .admin-tabs [role="tab"]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}</style></head>
+<body>
+  <header class="topbar"><div class="brand-logo"><img class="logo-header" src="/static/financeiropro-logo.webp" alt="FinanceiroPro Web" width="200" height="126"><em>FINANCEIROPRO WEB</em></div><div id="status" class="status">Versão de testes • Financeiro em leitura • Admin restrito</div></header>
+  <main>
+    <section id="login-panel" class="login-card">
+      <div class="login-logo"><img src="/static/financeiropro-logo.webp" alt="FinanceiroPro Web" width="244" height="154"></div>
+      
+      <p>Entre com seu usuário e senha para acompanhar suas finanças.</p>
+      <form id="login-form">
+        <label>Usuário<input name="usuario" id="usuario" type="text" autocomplete="username" required maxlength="80" autofocus></label>
+        <label>Senha<input name="senha" id="senha" type="password" autocomplete="current-password" required></label>
+        <button id="login-btn" type="submit">Entrar com segurança</button>
+      </form>
+      <p id="login-error" class="alert hidden" role="alert"></p>
+      <small class="hint">Acesso protegido. Seus dados e histórico em um só lugar.</small>
+    </section>
+    <section id="app-panel" class="hidden">
+      <div class="welcome"><div><h1 id="welcome-title">Painel Financeiro</h1><p>Uma visão clara das suas finanças, por período.</p></div><button class="outlined" id="logout-btn">Sair</button></div>
+      <div class="view-nav"><button type="button" id="finance-view-btn" class="view-active">📊 Financeiro</button><button type="button" id="invoices-view-btn">💳 Faturas</button><button type="button" id="receivables-view-btn">📥 A receber</button><button type="button" id="due-view-btn">📅 Vencimentos</button><button type="button" id="launch-view-btn">➕ Lançar</button><button type="button" id="manage-view-btn">🛠️ Gerenciar</button><button type="button" id="lab-view-btn">🧪 Laboratório</button><button type="button" id="admin-view-btn" class="hidden">👑 Painel Admin</button></div>
+      <div id="finance-content">
+      <div class="filters">
+        <label>Mês<select id="month"><option value="Todos">Ano inteiro</option><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></label>
+        <label>Ano<select id="year"><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label>
+        <span id="period-caption">Período selecionado</span>
+      </div>
+      <p class="notice" id="app-error" role="alert" hidden></p>
+      <div class="kpis">
+        <article class="kpi"><div class="kpi-title">💰 Receitas</div><strong id="income">—</strong></article>
+        <article class="kpi"><div class="kpi-title">💸 Despesas</div><strong id="expense">—</strong></article>
+        <article class="kpi"><div class="kpi-title">🏦 Saldo do período</div><strong id="balance">—</strong></article>
+        <article class="kpi"><div class="kpi-title">🎯 Eficiência</div><strong id="efficiency">—</strong></article>
+      </div>
+      <div class="panels">
+        <article class="card chart-card"><div class="heading"><h2>📊 Fluxo de caixa mensal</h2><span>Crédito por fatura; demais por data</span></div><div class="legend"><span class="legend-income"></span> Receitas <span class="legend-expense"></span> Despesas</div><div id="chart" class="chart"></div></article>
+        <article class="card"><div class="heading"><h2>🍕 Despesas por categoria</h2><span>Por competência financeira</span></div><div id="categories" class="categories">Carregando...</div></article>
+      </div>
+      <article class="card records">
+        <div class="record-title"><div><h2 id="table-title">Movimentações</h2><p>Consultas seguras da sua conta. Nenhuma alteração habilitada.</p></div><button id="refresh-btn" class="outlined">Atualizar</button></div>
+        <nav id="tabs" aria-label="Módulos financeiros">
+          <button data-table="movimentacoes" class="active">Movimentações</button>
+          <button data-table="contas">Contas</button>
+          <button data-table="cartoes">Cartões</button>
+          <button data-table="contas_receber">Contas a receber</button>
+          <button data-table="metas">Metas</button>
+          <button data-table="orcamentos">Orçamentos</button>
+          <button data-table="clientes">Clientes</button>
+        </nav>
+        <p class="help">No extrato, o filtro é pela <b>data do lançamento</b>, como na listagem do Streamlit. Os indicadores acima seguem as regras do Dashboard (incluindo mês da fatura para cartão).</p>
+        <div id="table-area" class="table-area">Carregando...</div>
+        <div class="pager hidden" id="pager"><button id="prev-btn">← Anterior</button><span id="page-text">Página 1</span><button id="next-btn">Próxima →</button></div>
+      </article>
+      </div>
+      <section id="invoices-content" class="hidden" aria-label="Minhas faturas de cartão">
+        <div class="invoice-head"><div><h2>💳 Cartões & Faturas</h2>
+          <p>Confira compras, valores pendentes, fechamento e limite disponível. Consulta somente leitura.</p></div>
+          <button id="invoice-refresh" type="button" class="outlined">↻ Atualizar</button>
+        </div>
+        <div class="invoice-filter">
+          <label>Cartão<select id="invoice-card"><option value="">Selecione um cartão</option></select></label>
+          <label>Mês da fatura<select id="invoice-month">
+           <option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option>
+           <option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option>
+           <option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
+          </select></label>
+          <label>Ano<select id="invoice-year"><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label>
+        </div>
+        <p id="invoice-error" class="notice hidden" role="alert"></p>
+        <div class="invoice-kpis">
+          <article class="kpi"><div class="kpi-title">💳 Total da fatura</div><strong id="invoice-total">—</strong></article>
+          <article class="kpi"><div class="kpi-title">💰 Limite disponível</div><strong id="invoice-available">—</strong></article>
+          <article class="kpi"><div class="kpi-title">📊 Limite total</div><strong id="invoice-limit">—</strong></article>
+        </div>
+        <article class="card">
+          <div class="heading"><h2>🛒 Compras da fatura</h2><span id="invoice-status">Selecione um cartão</span></div>
+          <p class="invoice-details" id="invoice-cycle">Aguardando seleção...</p>
+          <div id="invoice-area" class="invoice-table-wrap"><p class="invoice-empty">Selecione um cartão para consultar.</p></div>
+        </article>
+        <p class="help">O cálculo segue a competência (<strong>mês da fatura</strong>) registrada no sistema original. O pagamento da fatura e alterações nos cartões continuam indisponíveis durante a homologação.</p>
+      </section>
+      <section id="receivables-content" class="hidden" aria-label="Contas a receber">
+        <div class="invoice-head"><div><h2>📥 Contas a Receber</h2><p>Controle dos valores previstos, recebidos e pendentes. Consulte os registros do Streamlit.</p></div>
+          <div class="toolbar-actions"><button id="receivables-csv" type="button" class="outlined" disabled>⬇️ Exportar CSV</button><button id="receivables-refresh" type="button" class="outlined">↻ Atualizar</button></div></div>
+        <div class="invoice-filter">
+          <label>Mês<select id="receivables-month"><option value="Todos">Ano inteiro</option><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></label>
+          <label>Ano<select id="receivables-year"><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label>
+          <label>Situação<select id="receivables-status"><option value="Todos">Todos</option><option value="pendentes">Pendentes</option><option value="recebidos">Recebidos</option></select></label>
+        </div>
+        <p id="receivables-error" class="notice hidden" role="alert"></p>
+        <div class="kpis"><article class="kpi"><div class="kpi-title">⏳ Pendente</div><strong id="receivables-pending">—</strong></article>
+          <article class="kpi"><div class="kpi-title">✅ Recebido</div><strong id="receivables-paid">—</strong></article>
+          <article class="kpi"><div class="kpi-title">📊 Total previsto</div><strong id="receivables-total">—</strong></article>
+          <article class="kpi"><div class="kpi-title">🔴 Atrasado*</div><strong id="receivables-overdue">—</strong></article></div>
+        <article class="card records"><div class="heading"><h3>Recebimentos cadastrados</h3><span id="receivables-count">Aguardando consulta</span></div>
+          <div id="receivables-list" class="table-area">Selecione o período.</div></article>
+        <p class="help">*Atrasado significa que a <b>data prevista</b> passou e o cadastro ainda está como não recebido. Não confirma inadimplência. Alterações permanecem desabilitadas nesta fase.</p>
+      </section>
+      <section id="due-content" class="hidden" aria-label="Próximos vencimentos e faturas">
+        <div class="invoice-head"><div><h2>📅 Próximos Vencimentos</h2><p>Faturas por competência, boletos e contas fixas identificados entre seus lançamentos.</p></div><button id="due-refresh" type="button" class="outlined">↻ Atualizar</button></div>
+        <div class="invoice-filter"><label>Mês<select id="due-month"><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select></label>
+          <label>Ano<select id="due-year"><option>2026</option><option>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label></div>
+        <p id="due-error" class="notice hidden" role="alert"></p>
+        <div class="kpis"><article class="kpi"><div class="kpi-title">💳 Faturas</div><strong id="due-invoices">—</strong></article>
+          <article class="kpi"><div class="kpi-title">📃 Boletos/recorrências</div><strong id="due-bills">—</strong></article>
+          <article class="kpi"><div class="kpi-title">💰 Total pendente</div><strong id="due-total">—</strong></article></div>
+        <div class="panels"><article class="card"><h3>💳 Faturas de cartão</h3><div class="table-area" id="due-invoice-list">Aguardando...</div></article>
+          <article class="card"><h3>📃 Boletos e contas fixas</h3><div class="table-area" id="due-bills-list">Aguardando...</div></article></div>
+        <p class="help">Nas faturas, o vencimento é calculado a partir do <b>dia de vencimento do cartão</b>. Para boletos e recorrências, o banco registra a <b>data do lançamento</b>, que pode ser diferente do vencimento real; por isso não exibimos aviso de atraso para eles. Consulte o sistema original para confirmar datas.</p>
+      </section>
+      <section id="launch-content" class="hidden" aria-label="Prévia de lançamento financeiro">
+        <div class="invoice-head"><div><h2>➕ Lançar Movimentações</h2><p>Prepare suas transações nos mesmos moldes do Streamlit, sem gravar no banco nesta fase.</p></div><span class="launch-preview-badge">🧪 Simulação segura</span></div>
+        <p class="launch-notice"><b>Modo de preparação:</b> este formulário calcula a prévia, mas <strong>não cadastra, edita, exclui ou dá baixa</strong> em nenhum valor do Supabase. O sistema antigo continua sendo o lugar para efetivar operações.</p>
+        <form id="launch-form" class="card launch-form">
+          <label>Modalidade<select id="launch-mode" required><option>Único</option><option>Parcelado</option><option>Fixo / Recorrente</option></select></label>
+          <label>Tipo<select id="launch-type" required><option>Despesa</option><option>Receita</option></select></label>
+          <label>Descrição / Histórico<select id="launch-description-choice"><option>Mercado</option><option>Combustível</option><option>Custo de Casa</option><option>Pix Recebido</option><option>Pix Enviado</option><option>Cartão de Débito</option><option>Cartão de Crédito</option><option>Almoço / Jantar / Lanche</option><option>Pagamento de Salário</option><option>Conta de Luz</option><option>Assinatura (Netflix, Spotify, etc.)</option><option>Conta de Água</option><option>Internet</option><option>Transferência entre Contas</option><option>Outros</option></select></label>
+          <label id="launch-custom-description-label" class="hidden">Descrição personalizada<input id="launch-custom-description" maxlength="140" placeholder="Ex.: Compra na feira"></label>
+          <label>Forma de pagamento<select id="launch-payment" required><option>Pix</option><option>Dinheiro</option><option>Cartão de Crédito</option><option>Cartão de Débito</option><option>Boleto</option></select></label>
+          <label>Conta / Cartão<select id="launch-account" required><option value="">Carregando suas contas...</option></select></label>
+          <label>Valor total (R$)<input id="launch-amount" type="number" step="0.01" min="0.01" max="999999.99" required placeholder="100.00"></label>
+          <label id="launch-count-label" class="hidden">Quantidade de parcelas ou meses<input id="launch-count" type="number" min="2" max="72" step="1" value="2"></label>
+          <label>Categoria<select id="launch-category" required></select></label>
+          <label>Data da operação<input id="launch-date" type="date" min="2020-01-01" max="2100-12-31" required></label>
+          <label class="launch-full">Tags / Etiquetas (opcional)<input id="launch-tags" type="text" maxlength="220" placeholder="#Viagem2026, #Trabalho"></label>
+          <button type="submit" id="launch-submit" class="primary-btn launch-full">🔎 Conferir prévia (não salva)</button>
+        </form>
+        <p id="launch-error" class="notice hidden" role="alert"></p>
+        <p id="launch-success" class="launch-notice hidden" role="status"></p>
+        <div class="card launch-preview-results hidden" id="launch-preview-results">
+          <div class="heading"><h3>📋 Prévia dos lançamentos</h3><strong id="launch-preview-total">—</strong></div>
+          <p class="muted" id="launch-preview-subtitle"></p>
+          <div id="launch-preview-list" class="table-area"></div>
+          <p class="launch-note">Nenhuma operação será salva nesta etapa. Para registrar de fato, continue usando o Streamlit enquanto concluímos os testes e backup externo.</p>
+        </div>
+      </section>
+      <section id="manage-content" class="hidden" aria-label="Prévia de gerenciamento de lançamentos">
+        <div class="invoice-head"><div><h2>🛠️ Gerenciar Movimentações</h2><p>Consulte um lançamento existente e confira o que aconteceria ao alterá-lo.</p></div><span class="launch-preview-badge">🧪 Prévia sem gravação</span></div>
+        <p class="launch-notice"><strong>Ações financeiras desativadas:</strong> os botões abaixo apenas simulam uma baixa, estorno, mudança de categoria ou exclusão. Nenhum dado será editado ou excluído no Supabase. Para efetivar, utilize o Streamlit.</p>
+        <div class="card manage-form">
+          <label>ID do lançamento<input id="manage-id" type="number" min="1" step="1" placeholder="Ex.: 123" required></label>
+          <button type="button" id="manage-search" class="outlined">🔎 Consultar lançamento</button>
+          <div id="manage-current" class="manage-current" aria-live="polite">Escolha um lançamento pelo ID ou clique em “Gerenciar” no extrato financeiro.</div>
+          <form id="manage-form" class="hidden">
+            <label>Ação pretendida<select id="manage-action" required>
+              <option value="marcar_pago">✅ Marcar como pago</option>
+              <option value="marcar_pendente">⏳ Voltar para pendente</option>
+              <option value="editar_categoria">🏷️ Alterar categoria</option>
+              <option value="quitar_fatura">💳 Quitar todas as compras pendentes da fatura</option>
+              <option value="excluir">🗑️ Simular exclusão</option>
+            </select></label>
+            <label id="manage-category-label" class="hidden">Nova categoria<select id="manage-category"></select></label>
+            <button class="primary-btn" id="manage-submit" type="submit">🧪 Conferir consequência (não salva)</button>
+          </form>
+        </div>
+        <p id="manage-error" class="notice hidden" role="alert"></p>
+        <section class="card manage-result hidden" id="manage-result" aria-label="Resultado da simulação">
+          <h3>📋 Conferência da operação</h3><p class="muted" id="manage-summary"></p>
+          <div class="table-area" id="manage-diff"></div>
+          <p class="launch-note">Nenhuma operação foi executada. A prévia serve apenas para validar as regras antes de habilitar a gravação financeira.</p>
+        </section>
+      </section>
+
+      <section id="lab-content" class="hidden" aria-label="Laboratório financeiro isolado">
+        <div class="admin-header"><div><h2>🧪 Laboratório financeiro — Fase 14</h2><p>Teste cadastros, baixas, edição de categorias e exclusões sem tocar nas suas movimentações financeiras reais.</p></div><span class="fp-lab-chip">BASE DE TESTE ISOLADA</span></div>
+        <p class="lab-warning">⚠️ Atenção: este módulo grava somente na tabela independente <code>fp_lab_movimentacoes</code>. Os dados aqui são fictícios e <b>não aparecem no Dashboard nem no Streamlit</b>. Não cadastre lançamentos reais neste laboratório.</p>
+        <p id="lab-error" class="notice hidden" role="alert"></p>
+        <p id="lab-success" class="success-note hidden" role="status"></p>
+        <div class="panels lab-panels">
+          <article class="card">
+            <h3>➕ Novo lançamento de teste</h3>
+            <form id="lab-form" class="lab-form">
+              <label>Descrição fictícia<input id="lab-description" maxlength="240" placeholder="Ex.: Compra de teste" required></label>
+              <div class="lab-form-row">
+                <label>Tipo<select id="lab-type"><option>Despesa</option><option>Receita</option></select></label>
+                <label>Valor fictício (R$)<input id="lab-value" type="number" min="0.01" max="999999999.99" step="0.01" value="25.00" required></label>
+              </div>
+              <div class="lab-form-row">
+                <label>Data<input id="lab-date" type="date" min="2020-01-01" max="2100-12-31" required></label>
+                <label>Categoria<input id="lab-category" maxlength="80" value="Outros" required></label>
+              </div>
+              <button type="submit" class="primary-btn" id="lab-create">Gravar somente no laboratório</button>
+            </form>
+          </article>
+          <article class="card">
+            <h3>🔒 Segurança da simulação</h3>
+            <p class="muted">As operações são gravadas no Supabase em tabela separada dos dados reais, com permissões fechadas ao acesso público.</p>
+            <p class="muted">A autenticação usa sua sessão atual e todos os registros ficam vinculados ao seu usuário. Mudanças concorrentes usam número de versão; novos cadastros usam chave de idempotência para evitar duplicações por repetição.</p>
+            <p class="muted">Limite: 100 lançamentos fictícios por usuário. Despesas reais continuam sem permissão de gravação pela homologação.</p>
+          </article>
+        </div>
+        <article class="card">
+          <div class="record-title"><div><h3>📋 Lançamentos fictícios</h3><p id="lab-count" class="muted">Consultando...</p></div><button id="lab-refresh" type="button" class="outlined">Atualizar</button></div>
+          <div id="lab-table" class="table-area" aria-live="polite"></div>
+        </article>
+      </section>
+      <section id="admin-content" class="hidden" aria-label="Painel administrativo">
+        <div class="admin-header"><div><h2>👑 Administração de Usuários</h2><p>Controle de acesso, liberações, mensalidades e clientes cadastrados.</p></div><button id="admin-refresh" type="button" class="outlined">🔄 Atualizar</button></div>
+        <p class="notice hidden" id="admin-error" role="alert"></p>
+        <p class="success-note hidden" id="admin-success" role="status"></p>
+        <div class="admin-kpis">
+          <article class="kpi"><div class="kpi-title">👥 Total de clientes</div><strong id="admin-total">—</strong></article>
+          <article class="kpi"><div class="kpi-title">🟢 Usuários ativos</div><strong id="admin-ativos">—</strong></article>
+          <article class="kpi"><div class="kpi-title">⏳ Aguardando liberação</div><strong id="admin-pendentes">—</strong></article>
+          <article class="kpi"><div class="kpi-title">💵 Mensalidades ativas (estimativa)</div><strong id="admin-mrr">—</strong></article>
+        </div>
+        <div class="admin-columns">
+          <article class="card"><h3>⏳ Cadastros pendentes</h3><p class="muted">Libere ou suspenda o acesso, definindo a mensalidade de cada cliente.</p><div id="admin-pending" class="admin-users">Consultando...</div></article>
+          <article class="card"><h3>➕ Cadastrar novo cliente</h3><form id="admin-create-form" class="admin-form">
+            <label>Usuário<input name="usuario" id="new-usuario" minlength="3" maxlength="80" autocomplete="off" required></label>
+            <label>Senha inicial<input name="senha" id="new-senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+            <label>Telefone (com DDD)<input name="telefone" id="new-telefone" maxlength="25" inputmode="tel" placeholder="(65) 99999-9999"></label>
+            <label>Mensalidade (R$)<input name="valor_mensalidade" id="new-mensalidade" type="number" min="0" max="1000000" step="0.01" value="49.90" required></label>
+            <label>Estado inicial<select name="status" id="new-status"><option value="pendente">Pendente (aguarda liberação)</option><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></label>
+            <button type="submit" class="primary-btn">Criar usuário</button>
+          </form></article>
+        </div>
+        <article class="card"><div class="heading"><h3>👥 Gerenciar clientes</h3><label class="admin-search">Buscar usuário<input id="admin-search" type="search" placeholder="Filtrar clientes"></label></div>
+          <div class="table-area"><table class="admin-table"><thead><tr><th>Usuário</th><th>Situação</th><th>Telefone</th><th>Mensalidade</th><th>Ações</th></tr></thead><tbody id="admin-tbody"><tr><td colspan="5">Consultando...</td></tr></tbody></table></div>
+          <p class="help">Suspender mantém os dados. Excluir exige o nome do usuário e uma confirmação final para apagar o cadastro e todos os dados vinculados.</p>
+        </article>
+        <article class="card backup-card" id="backup-card">
+          <h3>🔐 Cópia de segurança criptografada</h3>
+          <p>Exporte as <b>tabelas e configurações da aplicação</b> do FinanceiroPro para um arquivo protegido por uma frase de segurança. Contém cadastros de usuários e valores financeiros; guarde em local privado.</p>
+          <p class="help"><strong>Atenção:</strong> esta cópia usa um snapshot consistente do banco da aplicação; não inclui os serviços Auth/Storage do provedor ou segredos da Cloudflare. A restauração deve ocorrer em banco separado antes de qualquer recuperação em produção. <strong></strong></p>
+          <form id="backup-form" class="backup-form">
+            <label>Frase de proteção do arquivo (mínimo 16 caracteres)<input id="backup-pass" type="password" minlength="16" maxlength="128" autocomplete="new-password" required placeholder="Escolha uma frase longa e exclusiva"></label>
+            <label>Confirme a frase de proteção<input id="backup-repeat" type="password" minlength="16" maxlength="128" autocomplete="new-password" required></label>
+            <button id="backup-export" type="submit" class="primary-btn">⬇️ Exportar backup criptografado</button>
+          </form>
+          <p class="help">Sem essa frase, o arquivo <code>.fpbackup</code> não poderá ser recuperado. A frase não é armazenada no sistema. Nenhum dado é transferido para serviços externos além do Supabase e do seu Cloudflare.</p>
+          <div class="backup-verify">
+            <h4>✅ Conferir integridade do arquivo no navegador</h4>
+            <p>Selecione seu arquivo <code>.fpbackup</code> e informe a frase. A verificação é feita localmente; o arquivo não é enviado ao servidor. Isso valida a leitura dos dados, <b>não substitui um teste de restauração em banco separado.</b></p>
+            <form id="backup-verify-form" class="backup-form">
+              <label>Arquivo .fpbackup<input id="backup-file" type="file" accept=".fpbackup,application/octet-stream" required></label>
+              <label>Frase do backup<input id="backup-verify-pass" type="password" autocomplete="off" required></label>
+              <button id="backup-verify" type="submit" class="outlined">🔎 Verificar cópia local</button>
+            </form>
+          </div>
+          <p id="backup-error" class="notice hidden" role="alert"></p>
+          <p id="backup-success" class="success-note hidden" role="status"></p>
+        </article>
+      </section>
+    </section>
+    <footer>FinanceiroPro Web • Seus dados no Supabase • Acesso autenticado</footer>
+  </main>
+</body>
+</html>

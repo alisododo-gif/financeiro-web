@@ -1,6 +1,4 @@
-import {deliveryStatusUI} from '../delivery-status-ui.mjs';
-import {optimizeDashboardSource} from '../dashboard-runtime.mjs';
-import {deleteUserEndpoint,simplifyDeleteConfirmation} from './delete-user.mjs';
+import {deleteUserEndpoint} from './delete-user.mjs';
 import {appIcon} from '../app-icons.mjs';
 import {financialMonth} from '../monthly.mjs';
 import {appManifest,appServiceWorker,mobileAppScript} from '../mobile-app.mjs';
@@ -75,35 +73,14 @@ export default {
   const forwarded=new Request(upstream,request);
   if(!['GET','HEAD','OPTIONS'].includes(request.method)&&request.headers.get('origin')===url.origin)forwarded.headers.set('origin',upstream.origin);
   const response=await env.LEGACY_API.fetch(forwarded);
+  // Os textos das telas ficam em migration/ui; aqui só se ajustam os cabeçalhos.
   if(url.pathname==='/static/app.js'&&response.ok){
-   let body=await response.text();
-   const login="$('senha').value='';show(await api('me'));";
-   const logout="async function logout(){try{await api('logout',{method:'POST'});}catch{}show(null);}";
-   if(!body.includes(login)||!body.includes(logout))return new Response('Atualizacao de acesso indisponivel',{status:503,headers:{'cache-control':'no-store'}});
-   body=body.replace(login,"$('senha').value='';try{localStorage.setItem('fp-last-activity',String(Date.now()));}catch{}location.replace('/app');")
-    .replace(logout,"async function logout(){try{await api('logout',{method:'POST'});document.dispatchEvent(new Event('fp:session-reset'));location.replace('/app');}catch(error){setMessage('app-error','Nao foi possivel sair. Tente novamente.');}}")
-    .replace('function show(user){',"function show(user){document.dispatchEvent(new Event('fp:session-reset'));");
-   body=body.replace("applyPeriod();bind();","document.getElementById('logout-btn').textContent='Sair de todos os aparelhos';applyPeriod();bind();");
-   body+=deliveryStatusUI;
-   body=body.replace('isAdmin=user.admin===true;',"document.getElementById('app-panel').dataset.navigationOwner=String(user.id);isAdmin=user.admin===true;");
-   body=body.replaceAll('confirm(', 'await window.fpDialog(').replaceAll('prompt(', 'await window.fpPrompt(');
-   body=simplifyDeleteConfirmation(body);
-   body=body.replace('function adminMessage(text,success=false){',"function adminMessage(text,success=false){const dialog=document.getElementById('admin-create-form')?.closest('dialog');if(dialog?.open){let message=dialog.querySelector('.admin-modal-message');if(!message){message=document.createElement('p');message.className='admin-modal-message';message.setAttribute('role','status');dialog.append(message);}message.textContent=text;}")
-    .replace("$('admin-create-form').reset();$('new-senha').value='';","$('admin-create-form').reset();$('new-senha').value='';$('admin-create-form').closest('dialog')?.close();");
-   body=optimizeDashboardSource(body);
    const headers=new Headers(response.headers);headers.delete('content-length');headers.delete('etag');headers.set('cache-control','no-store');
-   return new Response(body,{status:response.status,headers});
+   return new Response(response.body,{status:response.status,headers});
   }
   if(url.pathname==='/'&&response.ok){
-   const body=(await response.text()).replace('<h1>Acesse seu financeiro</h1>','').replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover').replace('</head>','<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b111b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FinanceiroPro Web"><link rel="apple-touch-icon" sizes="180x180" href="/static/app-icon-v2-180.png"><link rel="icon" type="image/png" sizes="32x32" href="/static/app-icon-v2-32.png"><script defer src="/static/mobile-app.js"></script></head>')
-    .replace('</head>','<link rel="stylesheet" href="/static/premium.css?v=mobile-parity-3"><script defer src="/static/production-navigation.js"></script><script defer src="/static/experience.js?v=mobile-parity-3"></script><script defer src="/static/parity.js"></script><script defer src="/static/signup.js"></script><script defer src="/static/access.js"></script></head>')
-    .replace(/<p>Entre com[^<]+<\/p>/,'<p>Entre com seu usu\u00e1rio e senha para acompanhar suas finan\u00e7as.</p>').replace(/<small class=\"hint\">[^<]+<\/small>/,'<small class=\"hint\">Acesso protegido. Seus dados e hist\u00f3rico em um s\u00f3 lugar.</small>')
-    .replaceAll('Por data dos lançamentos','Crédito por fatura; demais por data').replaceAll('Extrato por data','Por competência financeira')
-    .replaceAll('FinanceiroPro — Homologação','FinanceiroPro Web').replaceAll('HOMOLOGAÇÃO','FINANCEIROPRO WEB')
-    .replaceAll('FinanceiroPro • Homologação separada • Painel financeiro em consulta • Administração restrita • Sistema antigo preservado','FinanceiroPro Web • Seus dados no Supabase • Acesso autenticado');
-   const updatedBody=body.replace('Suspender mantém os lançamentos financeiros. Exclusão só é permitida para usuários sem dados vinculados, com confirmação do nome.','Suspender mantém os dados. Excluir exige o nome do usuário e uma confirmação final para apagar o cadastro e todos os dados vinculados.');
    const headers=new Headers(response.headers);headers.delete('content-length');headers.set('cache-control','no-store');headers.set('content-security-policy',(headers.get('content-security-policy')||"default-src 'self'")+"; manifest-src 'self'; worker-src 'self'");
-   return new Response(updatedBody.replace('</head>', "<style id=\"fp-admin-tab-contrast\">#admin-content .admin-tabs [role=\"tab\"]{color:var(--ink)!important;background:var(--surface-2)!important;border:1px solid var(--line)!important}#admin-content .admin-tabs [role=\"tab\"][aria-selected=\"true\"]{color:var(--accent-ink)!important;background:var(--accent)!important;border-color:var(--accent)!important}#admin-content .admin-tabs [role=\"tab\"]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}</style></head>"),{status:response.status,headers});
+   return new Response(response.body,{status:response.status,headers});
   }
   return response;
  }
