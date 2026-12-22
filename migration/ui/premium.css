@@ -2777,3 +2777,87 @@ body {
 #admin-content .admin-table {
   max-height: none;
 }
+
+/* Visual enxuto: menos itens no menu, uma ação em destaque e cartões sem enfeites. */
+.sidebar .nav-group {
+  align-self: stretch;
+}
+.sidebar .nav-group > summary {
+  min-height: 44px;
+  padding: 11px 13px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--muted);
+  text-align: left;
+  cursor: pointer;
+}
+.sidebar .nav-group > summary:hover {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+#app-panel .sidebar .view-nav button {
+  height: auto;
+  min-height: 42px;
+}
+#app-panel .sidebar .view-nav .sidebar-logout,
+#app-panel .sidebar .view-nav .theme-toggle {
+  justify-content: flex-start;
+  border-color: transparent !important;
+  background: transparent !important;
+  margin-top: 0;
+}
+.main button.outlined {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 600;
+}
+.main button.outlined.danger {
+  color: var(--red);
+}
+.main .summary-metric::after,
+.main .summary-metric::before,
+.summary-metric::after,
+.summary-metric::before,
+#period-caption {
+  display: none;
+}
+.main .summary-metric,
+.summary-metric,
+#finance-content .kpi {
+  background: var(--surface);
+  border-color: var(--line);
+  min-height: 0;
+}
+@media (max-width: 760px) {
+  .main .summary-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .main .list-filters {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .main .list-filters > label > :is(input[type="month"], select) {
+    font-size: 14px;
+    padding-inline: 10px;
+  }
+  .main .list-filters > label,
+  .main .list-filters > label:has(input[type="month"]) {
+    grid-column: auto;
+  }
+  .main .list-filters > .customer-name-filter,
+  .module-summary:has(#card-filter) > .list-filters > label {
+    grid-column: 1/-1;
+  }
+  .main .summary-metric {
+    padding: 12px 10px;
+  }
+  .main .summary-metric small {
+    font-size: 11px;
+  }
+  .main .summary-metric strong {
+    font-size: clamp(13px, 4vw, 17px);
+    overflow-wrap: anywhere;
+  }
+}

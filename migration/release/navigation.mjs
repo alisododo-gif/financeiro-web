@@ -21,10 +21,10 @@ document.addEventListener('click',event=>{
  panel.classList.remove('hidden');panel.hidden=false;
  for(const btn of host.querySelectorAll('button[id$="-view-btn"]'))btn.classList.toggle('view-active',btn===b);
  panel.dataset.context=JSON.stringify(navigationOwner?readNavigation().contexts[currentNavigation]||{}:{});
- panel.dataset.query='modulo='+module+'&embed=1&acao='+(b.id==='launch-view-btn'?'lancar':'gerenciar');
+ panel.dataset.query='modulo='+module+'&embed=1&acao='+(b.id==='launch-view-btn'?'lancar'+(restoringView?'':'&abrir=1'):'gerenciar');
  if(panel.shadowRoot){panel.dispatchEvent(new CustomEvent('fp:navigate'));}
  else if(!document.getElementById('operations-script')){const script=document.createElement('script');script.id='operations-script';script.src='/static/financial-panel.js';document.head.append(script);}
- panel.scrollIntoView({behavior:'smooth',block:'start'});
+ panel.scrollIntoView({behavior:'auto',block:'start'});
 },true);
 })();
 `;

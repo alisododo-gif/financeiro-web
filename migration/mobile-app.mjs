@@ -18,7 +18,7 @@ window.addEventListener('load',()=>{'use strict';
  let deferred;window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferred=event;});
  const install=document.createElement('button');install.type='button';install.textContent='Instalar no celular';install.className='app-install';
  install.onclick=async()=>{if(deferred){await deferred.prompt();deferred=null;return;}const d=document.createElement('dialog');d.className='account-dialog';d.setAttribute('aria-label','Instalar no celular');const h=document.createElement('h2');h.textContent='FinanceiroPro na tela inicial';const p=document.createElement('p');p.textContent='No iPhone: abra no Safari, toque em Compartilhar e em Adicionar à Tela de Início. No Android: abra no Chrome e escolha Instalar aplicativo ou Adicionar à tela inicial no menu.';const close=document.createElement('button');close.type='button';close.textContent='Entendi';close.onclick=()=>d.close();d.append(h,p,close);d.addEventListener('close',()=>d.remove());document.body.append(d);document.dispatchEvent(new Event('fp:close-menu'));d.showModal();};
- const nav=document.querySelector('.sidebar .view-nav');if(nav)nav.insertBefore(install,nav.querySelector('.sidebar-logout'));
+ const nav=document.querySelector('.sidebar .view-nav');nav?.querySelector('.sidebar-logout')?.before(install);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/app-sw.js',{scope:'/'}).catch(()=>{});
 },{once:true});`;
 
