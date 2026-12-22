@@ -2,7 +2,7 @@
 from collections import defaultdict
 from decimal import Decimal
 
-def build_daily_alerts(movements, invoices, receivables, day):
+def build_daily_alerts(movements, invoices, receivables, day, unavailable=()):
     grouped=defaultdict(lambda:defaultdict(list))
     for section,rows,flag in [('Boletos e fixos/recorrentes',movements,'pago'),('Faturas vencendo hoje',invoices,'pago'),('Recebimentos pendentes',receivables,'recebido')]:
         for row in rows:
@@ -25,6 +25,7 @@ def build_daily_alerts(movements, invoices, receivables, day):
                 else:
                     lines.append('• '+label)
         if omitted: lines.extend(['',f'+ {omitted} item(ns). Consulte /vencimentos ou /menu para ver todos.'])
+        if unavailable: lines.extend(['','Atenção: não foi possível consultar '+', '.join(unavailable)+'. Confira em /menu.'])
         lines.extend(['','Somente pendências. Registre a quitação no sistema para retirar o aviso.'])
         result.append((owner,chat,'\n'.join(lines)))
     return result

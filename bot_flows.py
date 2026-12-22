@@ -65,6 +65,18 @@ def financial_month(row):
         return year+'-'+month
     return str(row.get('data') or '')[:7]
 
+def shift_month(month, offset):
+    year, number = divmod(int(month[:4])*12+int(month[5:7])-1+offset, 12)
+    return f'{year:04}-{number+1:02}'
+
+def invoice_due_offset(card):
+    """A due day before the closing day belongs to the month after the invoice."""
+    return 1 if int(card.get('dia_vencimento') or 1) < int(card.get('dia_fechamento') or 1) else 0
+
+def invoice_due_date(card, month):
+    year, number = map(int, shift_month(month, invoice_due_offset(card)).split('-'))
+    return date(year, number, max(1, min(int(card.get('dia_vencimento') or 1), calendar.monthrange(year, number)[1])))
+
 def parse_date(text):
     try:
         raw = str(text).strip()
@@ -130,6 +142,7 @@ class Session:
     invoice_page: int = 0
     search: str = ''
     after_save: str = ''
+    due_month: str = ''
 
 class FinanceFlow:
     def __init__(self, repository):
@@ -164,8 +177,13 @@ class FinanceFlow:
         if hasattr(self.repo,'set_module'): self.repo.set_module(s.owner,module)
         s.access_module=module
 
+    def leave_invoice(self, s):
+        """Return from an invoice opened in Vencimentos to the month being viewed."""
+        if s.due_month: s.month, s.due_month = s.due_month, ''
+
     def menu(self, s):
         self.gate(s,None)
+        self.leave_invoice(s)
         s.after_save=''
         s.step, s.command, s.row, s.draft = '', None, None, {}
         choices = [('Nova despesa', ('new_expense',)), ('Nova receita', ('new_income',)),
@@ -224,7 +242,9 @@ class FinanceFlow:
             return self.dispatch(s,(args[1],))
         if name == 'record_action':
             table,identifier,operation,*destination=args
-            s.after_save='due' if destination==['due'] and operation in ('pay','unpay') else ''
+            s.after_save='due' if destination[:1]==['due'] and operation in ('pay','unpay') else ''
+            if len(destination)>1:
+                s.due_month=s.due_month or s.month;s.month=destination[1]
             if table not in ('movimentacoes','cartoes'): raise FlowError('Opção inválida.')
             s.table=table
             self.detail(s,identifier)
@@ -302,7 +322,7 @@ class FinanceFlow:
         if name == 'page': s.page=args[0];return self.list_rows(s)
         if name == 'period': return self.period(s,args[0])
         if name == 'month':
-            s.month=args[0];s.page=0
+            s.month=args[0];s.page=0;s.due_month=''
             return self.period_return(s,args[1])
         if name == 'type_month':
             s.step='month';s.draft={'_return':args[0]}
@@ -361,7 +381,7 @@ class FinanceFlow:
         if s.step=='field': return self.field_value(s,text)
         if s.step=='month':
             if not re.fullmatch(r'(0[1-9]|1[0-2])/20\d{2}',text.strip()): raise FlowError('Use MM/AAAA, por exemplo 10/2026.')
-            mm,yy=text.strip().split('/');s.month=yy+'-'+mm;s.page=0
+            mm,yy=text.strip().split('/');s.month=yy+'-'+mm;s.page=0;s.due_month=''
             return self.period_return(s,s.draft['_return'])
         if s.step=='search': s.search=text.strip().casefold();s.page=0;s.step='';return self.list_rows(s)
         if re.fullmatch(r'(?:R\$\s*)?\d[\d., ]*',text.strip()):
@@ -505,6 +525,7 @@ class FinanceFlow:
     def module(self,s,table):
         self.gate(s,'recebimentos' if table=='contas_receber' else table)
         s.after_save=''
+        self.leave_invoice(s)
         if table not in TABLES: raise FlowError('Módulo inválido.')
         s.table,s.step,s.row,s.command,s.page,s.search=table,'',None,None,0,''
         return self.list_rows(s)
@@ -573,10 +594,8 @@ class FinanceFlow:
             return result
         return self.screen(s,'\n'.join(lines),choices)
 
-    def card_due(self,s,card):
-        year,month=map(int,s.month.split('-'))
-        day=max(1,min(int(card.get('dia_vencimento') or 1),calendar.monthrange(year,month)[1]))
-        return f'{day:02}/{month:02}/{year}'
+    def card_due(self,s,card,month=None):
+        return invoice_due_date(card,month or s.month).strftime('%d/%m/%Y')
 
     def movement_list(self,s,rows):
         current=today()
@@ -615,13 +634,14 @@ class FinanceFlow:
             buttons.append((label,f'fp:{s.token}:{s.turn}:{index}'))
         result.cards.append((text,buttons))
 
-    def card_tile(self,s,result,card,movements):
-        invoice=[m for m in movements if m.get('cartao_id')==card['id'] and m.get('tipo')=='Despesa' and m.get('forma_pagamento')=='Cartão de Crédito' and m.get('mes_fatura')==self.competence(s)]
+    def card_tile(self,s,result,card,movements,month=None):
+        month=month or s.month;competence=month[5:7]+'/'+month[:4]
+        invoice=[m for m in movements if m.get('cartao_id')==card['id'] and m.get('tipo')=='Despesa' and m.get('forma_pagamento')=='Cartão de Crédito' and m.get('mes_fatura')==competence]
         total=sum(Decimal(str(m['valor'])) for m in invoice)
         pending=sum(Decimal(str(m['valor'])) for m in invoice if not m.get('pago'))
         actions=[('📋 Ver fatura',('record_action','cartoes',card['id'],'invoice')),('✏️ Editar',('record_action','cartoes',card['id'],'edit'))]
         if pending>0: actions.insert(0,('✅ Pagar fatura',('record_action','cartoes',card['id'],'pay')))
-        self.tile(s,result,'💳 '+title(card)[:200]+'\n📅 Vencimento: '+self.card_due(s,card)+'\nFatura do mês: '+money(total)+'\nA pagar: '+money(pending)+'\n'+('⏳ Pendente' if pending>0 else '✅ Sem pendências'),actions)
+        self.tile(s,result,'💳 '+title(card)[:200]+'\n📅 Vencimento: '+self.card_due(s,card,month)+'\nFatura '+('do mês' if month==s.month else competence)+': '+money(total)+'\nA pagar: '+money(pending)+'\n'+('⏳ Pendente' if pending>0 else '✅ Sem pendências'),actions)
 
     def movement_tile(self,s,result,row):
         when=str(row.get('data') or '')[:10]
@@ -691,6 +711,7 @@ class FinanceFlow:
 
     def summary(self,s):
         self.gate(s,'visao_geral')
+        self.leave_invoice(s)
         rows=self.repo.rows(s.owner,'movimentacoes')
         cards={c['id']:c for c in self.repo.rows(s.owner,'cartoes')}
         def credit(r):
@@ -733,12 +754,14 @@ class FinanceFlow:
 
     def due(self,s):
         self.gate(s,'vencimentos')
+        self.leave_invoice(s)
         rows=self.repo.rows(s.owner,'movimentacoes');cards=self.repo.rows(s.owner,'cartoes')
         result=self.screen(s,'Vencimentos · '+self.competence(s),[('Alterar mês',('period','due'))])
         entries=[]
         for c in cards:
-            invoice=[r for r in rows if r.get('cartao_id')==c['id'] and r.get('mes_fatura')==self.competence(s) and r.get('tipo')=='Despesa' and r.get('forma_pagamento')=='Cartão de Crédito']
-            if invoice: entries.append((all(r.get('pago') for r in invoice),self.card_due(s,c)[6:10]+self.card_due(s,c)[3:5]+self.card_due(s,c)[:2],'card',c))
+            month=shift_month(s.month,-invoice_due_offset(c))
+            invoice=[r for r in rows if r.get('cartao_id')==c['id'] and r.get('mes_fatura')==month[5:7]+'/'+month[:4] and r.get('tipo')=='Despesa' and r.get('forma_pagamento')=='Cartão de Crédito']
+            if invoice: entries.append((all(r.get('pago') for r in invoice),invoice_due_date(c,month).strftime('%Y%m%d'),'card',c))
         bills=sorted([r for r in rows if r.get('tipo')=='Despesa' and r.get('forma_pagamento')!='Cartão de Crédito' and str(r.get('data','')).startswith(s.month)],key=lambda r:(str(r.get('data')),r['id']))
         entries.extend((bool(r.get('pago')),str(r.get('data')).replace('-',''),'bill',r) for r in bills)
         entries.sort(key=lambda e:(e[0],e[1],e[3]['id']))
@@ -749,11 +772,14 @@ class FinanceFlow:
                 count=sum(item[0]==paid for item in entries)
                 result.cards.append((('✅ PAGOS' if paid else '⏳ PENDENTES')+f' · {count}',[]))
             start=len(s.actions)
-            if kind=='card': self.card_tile(s,result,row,rows)
+            invoice_month=shift_month(s.month,-invoice_due_offset(row)) if kind=='card' else None
+            if kind=='card': self.card_tile(s,result,row,rows,invoice_month)
             else: self.movement_tile(s,result,row)
             for index in range(start,len(s.actions)):
                 label,action=s.actions[index]
-                if action[0]=='record_action' and action[3] in ('pay','unpay'): s.actions[index]=(label,action+('due',))
+                if action[0]!='record_action': continue
+                if kind=='card' and action[3] in ('pay','invoice'): s.actions[index]=(label,action+('due',invoice_month))
+                elif action[3] in ('pay','unpay'): s.actions[index]=(label,action+('due',))
         result.text+=f'\n{len(entries)} vencimento(s).' if entries else '\nNenhum vencimento neste mês.'
         return result
 

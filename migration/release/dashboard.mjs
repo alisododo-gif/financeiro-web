@@ -1,3 +1,4 @@
+import { shiftMonth, invoiceDueOffset } from "../monthly.mjs";
 import {validUsername} from '../username.mjs';
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
@@ -366,6 +367,10 @@ async function financeRecebimentos(env, id, url) {
   });
 }
 __name(financeRecebimentos, "financeRecebimentos");
+function invoiceForDueMonth(card, year, month) {
+  const base = year + "-" + month, competence = shiftMonth(base, -invoiceDueOffset(card));
+  return { competencia: competence.slice(5) + "/" + competence.slice(0, 4), vencimento: cardDueDate(year, month, card.dia_vencimento) };
+}
 function cardDueDate(year, month, day) {
   const numeric = Math.floor(Number(day) || 15), safeDay = Number.isFinite(numeric) && numeric >= 1 && numeric <= 31 ? numeric : 15;
   return financeCutoffDate(Number(year), Number(month), safeDay);
@@ -390,11 +395,12 @@ async function financeVencimentos(env, id, url) {
     if (r.tipo !== "Despesa") continue;
     const valor = cents(r.valor);
     if (r.forma_pagamento === "Cart\xE3o de Cr\xE9dito" && r.cartao_id != null) {
-      if (r.mes_fatura !== competencia) continue;
       const card = cardMap.get(String(r.cartao_id));
       if (!card) continue;
+      const invoice = invoiceForDueMonth(card, period.ano, period.mes);
+      if (r.mes_fatura !== invoice.competencia) continue;
       const groupKey = String(card.id);
-      const g = grupos.get(groupKey) || { cartao_id: card.id, nome_cartao: card.nome_cartao || "Cart\xE3o", vencimento: cardDueDate(period.ano, period.mes, card.dia_vencimento), total_centavos: 0, pendente_centavos: 0, quantidade: 0 };
+      const g = grupos.get(groupKey) || { cartao_id: card.id, nome_cartao: card.nome_cartao || "Cart\xE3o", competencia: invoice.competencia, vencimento: invoice.vencimento, total_centavos: 0, pendente_centavos: 0, quantidade: 0 };
       g.total_centavos += valor;
       if (r.pago !== true) g.pendente_centavos += valor;
       g.quantidade++;
@@ -414,6 +420,7 @@ async function financeVencimentos(env, id, url) {
   const faturas = [...grupos.values()].map((g) => ({
     cartao_id: g.cartao_id,
     nome_cartao: g.nome_cartao,
+    competencia: g.competencia,
     vencimento: g.vencimento,
     total: rounded(g.total_centavos),
     pendente: rounded(g.pendente_centavos),

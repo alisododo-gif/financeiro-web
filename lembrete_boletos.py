@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 import pytz
 from supabase import Client, create_client
 from telegram import Bot
+from bot_flows import invoice_due_date
 
 # 1. Carrega as variáveis de ambiente
 load_dotenv()
@@ -23,6 +24,7 @@ supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # Fuso horário oficial do Brasil
 FUSO_BR = pytz.timezone("America/Cuiaba")
+MAX_TENTATIVAS_ALERTA = 4
 
 
 def formatar_moeda(valor) -> str:
@@ -57,7 +59,7 @@ def extrair_nome_usuario(dados: dict) -> str:
 
 
 def consultar_view(nome_view: str, filtrar_pago: bool = True):
-    """Consulta lançamentos na view informada."""
+    """Consulta lançamentos na view informada; retorna None em caso de falha."""
     try:
         query = supabase.table(nome_view).select("*")
         if filtrar_pago:
@@ -73,18 +75,35 @@ def consultar_view(nome_view: str, filtrar_pago: bool = True):
         counts={tid:sum(1 for u in active if u.get('telegram_id')==tid) for tid in links.values() if tid}
         return [r for r in (resposta.data or []) if links.get(r.get('usuario_id')) and links.get(r.get('usuario_id'))==r.get('telegram_id') and counts.get(r.get('telegram_id'))==1]
     except Exception as e:
-        logging.error(f"Erro ao consultar {nome_view}: {e}")
-        return []
+        logging.error(f"Erro ao consultar {nome_view}: {type(e).__name__}")
+        return None
 
 
 async def processar_e_enviar_alertas(param=None):
     from daily_alerts import build_daily_alerts
     from delivery_queue import deliver_daily
     bot_instancia=param.bot if getattr(param,'bot',None) else bot_global
-    movements=await asyncio.to_thread(consultar_view,'movimentacoes_hoje')
-    invoices=await asyncio.to_thread(consultar_view,'faturas_vencendo_hoje',filtrar_pago=False)
-    receivables=[r for r in await asyncio.to_thread(consultar_view,'recebimentos_hoje',filtrar_pago=False) if r.get('recebido') is not True]
-    await deliver_daily(supabase,bot_instancia,build_daily_alerts(movements,invoices,receivables,datetime.now(FUSO_BR).date()))
+    # O resumo é enviado uma vez por dia: não o envie incompleto enquanto houver nova tentativa.
+    tentativa=getattr(getattr(param,'job',None),'data',None) or 1
+    fila=getattr(param,'job_queue',None)
+    pode_repetir=fila is not None and tentativa<MAX_TENTATIVAS_ALERTA
+    secoes=[('boletos e contas fixas','movimentacoes_hoje',True),('faturas','faturas_vencendo_hoje',False),('recebimentos','recebimentos_hoje',False)]
+    dados,indisponiveis=[],[]
+    for rotulo,view,filtrar in secoes:
+        registros=await asyncio.to_thread(consultar_view,view,filtrar)
+        if registros is None: indisponiveis.append(rotulo)
+        dados.append(registros or [])
+    pendentes=[]
+    if indisponiveis and pode_repetir:
+        logging.warning('Alertas adiados: %s consulta(s) indisponível(is).',len(indisponiveis))
+    else:
+        if indisponiveis: logging.error('Alertas enviados com seção indisponível após %s tentativa(s).',tentativa)
+        movements,invoices,receivables=dados
+        pendentes=await deliver_daily(supabase,bot_instancia,build_daily_alerts(movements,invoices,receivables,datetime.now(FUSO_BR).date(),indisponiveis))
+    if (indisponiveis or pendentes) and pode_repetir:
+        fila.run_once(processar_e_enviar_alertas,when=timedelta(minutes=15),data=tentativa+1,name='pendencias_diarias_nova_tentativa')
+    elif pendentes:
+        logging.error('Alertas não processados após %s tentativa(s): %s cliente(s).',tentativa,len(pendentes))
 
 
 def formatar_data_br(data_str):
@@ -154,7 +173,7 @@ async def enviar_resumo_mensal_telegram(update=None, context=None):
             try:
                 res_cartoes = (
                     supabase.table("cartoes")
-                    .select("id, nome_cartao, dia_vencimento")
+                    .select("id, nome_cartao, dia_vencimento, dia_fechamento")
                     .eq("usuario_id", uid)
                     .execute()
                 )
@@ -280,7 +299,7 @@ async def enviar_resumo_mensal_telegram(update=None, context=None):
                     nome_cartao = desc.split(" - ")[-1].split("(")[0].strip()
 
                 if dia_venc:
-                    data_venc_str = f"{int(dia_venc):02d}/{agora_br.month:02d}/{agora_br.year}"
+                    data_venc_str = invoice_due_date(info_c, prefixo_data_mes).strftime("%d/%m/%Y")
                 else:
                     data_venc_str = formatar_data_br(item.get("data"))
 

@@ -123,7 +123,7 @@ class FlowTests(unittest.TestCase):
         screen=self.flow.enter(100,'resumo');report=screen.document or screen.text
         self.assertIn('Despesas: R$ 100,00',report)
         for i in range(80): self.assertIn(f'Compra {i} ',report)
-        self.assertIn('05/10/2026 — Cartão A | R$ 20,00',report)
+        self.assertIn('05/11/2026 — Cartão A | R$ 20,00',report)
         self.assertTrue(all(len(text)<=3500 for text,_ in screen.cards))
         self.assertTrue(screen.document);self.assertEqual(screen.cards,[])
     def test_small_summary_is_one_complete_message(self):

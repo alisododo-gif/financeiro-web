@@ -40,3 +40,7 @@ As fontes Python e `discloud.config` ficam na raiz. Configure `TELEGRAM_TOKEN`, 
 ## Sincronização da TV
 
 Preserve o processo e o proprietário definidos em [migration/TV-INTEGRATION.md](migration/TV-INTEGRATION.md). Os ajustes desta entrega não alteram clientes, telefones personalizados, pagamentos ou agendamento de sincronização.
+
+## Vencimento das faturas (22/12/2026)
+
+Quando o dia de vencimento é anterior ao dia de fechamento, a fatura vence no mês seguinte à competência. A regra vale para o site, o bot e a view `faturas_vencendo_hoje`. Publique na ordem: `migration/schema/20261222_01_invoice_due_month.sql`, Worker/Pages e depois GitHub/Discloud. A migração só substitui a view; nenhum lançamento é alterado.
