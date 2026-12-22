@@ -11,7 +11,7 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  d.routines=JSON.parse(await fs.readFile(new URL('test-fixtures/baseline-routines.json',root),'utf8')).map(x=>({definition:x.definition}));
  const baseline={format:'FinanceiroProDatabaseBackupV2',version:2,consistent:true,definition:d,tables:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,[]])),counts:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,0]))};
  await restoreApplication(db,baseline);await db.exec('GRANT ALL ON ALL TABLES IN SCHEMA public,financeiropro_operacoes TO service_role;');
- for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
+ for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql','20261222_02_drop_unused_tables.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
  await db.exec("INSERT INTO public.usuarios(id,usuario,senha,status,is_admin,role) VALUES (1,'synthetic_admin',repeat('a',64),'ativo',true,'admin'),(2,'synthetic_user',repeat('b',64),'ativo',false,'user');INSERT INTO financeiropro_operacoes.access_settings(id,modules,contact) VALUES(true,'{\"contas\":true,\"novo_lancamento\":true,\"movimentacoes\":true,\"clientes\":true,\"cartoes\":true,\"visao_geral\":true,\"vencimentos\":true}','5565999990000');");
  const call=async(owner,key)=>db.query("select public.fp_financeiro_modulo_v1($1,'contas','criar',null,$2::jsonb,null,$3::uuid,'contas') result",[owner,JSON.stringify({nome:'Synthetic '+owner,saldo:0}),key]);
  const keys=Array.from({length:60},()=>crypto.randomUUID());await Promise.all(keys.map((key,i)=>call(i%2+1,key)));
@@ -20,7 +20,8 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  assert.equal((await db.query("select jsonb_array_length(public.fp_financeiro_modulo_v1(1,'contas','listar',(select min(id) from public.contas where usuario_id=2),'{}',null,null,'contas')->'registros') n")).rows[0].n,0);
  const before=(await db.query('select session_version from public.usuarios where id=2')).rows[0].session_version;
  await db.exec("UPDATE public.usuarios SET senha=repeat('c',64) WHERE id=2");assert.equal(Number((await db.query('select session_version from public.usuarios where id=2')).rows[0].session_version),Number(before)+1);
- await assert.rejects(()=>db.query("select public.fp_signup_pending('Invalid Name',repeat('a',64),'65999990000',repeat('d',64))"));
+ for(const gone of ['public.contas_receber','public.metas','public.orcamentos','public.recebimentos_hoje','financeiropro_operacoes.telegram_daily_alerts','financeiropro_operacoes.signup_limits'])assert.equal((await db.query('select to_regclass($1) t',[gone])).rows[0].t,null,gone);
+ await assert.rejects(()=>db.query("select public.fp_financeiro_modulo_v1(1,'metas','listar',null,'{}',null,null,'visao_geral')"),/Recurso inv/);
  const snapshot=(await db.query('select public.fp_backup_snapshot_v2(1) snapshot')).rows[0].snapshot;
  assert.equal(snapshot.consistent,true);assert.ok(snapshot.definition.routines.some(r=>r.identity.includes('fp_sessions_revoke_v1')));assert.ok(Object.keys(snapshot.tables).includes('financeiropro_operacoes.access_settings'));
  await assert.rejects(()=>db.query('select public.fp_backup_snapshot_v2(2)'));
@@ -41,5 +42,9 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  row=(await due('movimentacoes','editar',row.id,{descricao:'Synthetic due 2',valor:60,data:today},row._versao)).registro;assert.equal(row.valor,60);assert.equal(row.conta_id,account);
  row=(await due('vencimentos','editar',row.id,{pago:true},row._versao)).registro;assert.equal(await alerts(),0);
  await due('movimentacoes','excluir',row.id,{},row._versao);assert.equal((await due('vencimentos','listar',null,{periodo:today.slice(0,7)})).registros.length,0);
+ // A exclusão de usuário continua apagando só os dados dele.
+ const preview=(await target.query("select public.fp_admin_excluir_usuario_v1(1,2,'synthetic_user',true,false,null) r")).rows[0].r;assert.equal(preview.contagens.contas,30);
+ assert.equal((await target.query("select public.fp_admin_excluir_usuario_v1(1,2,'synthetic_user',true,true,$1) r",[preview.versao])).rows[0].r.excluido,true);
+ assert.deepEqual((await target.query('select usuario_id::int u,count(*)::int n from public.contas group by 1')).rows,[{u:1,n:30}]);
  }finally{await db.close();if(target)await target.close();}
 });

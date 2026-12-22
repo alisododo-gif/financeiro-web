@@ -22,7 +22,7 @@ export async function accessEndpoint(request,env){
 }
 export async function accessGate(request,env){
  const path=new URL(request.url).pathname;
- if(!path.startsWith('/api/')||['/api/me','/api/login','/api/logout','/api/health','/api/acesso','/api/conta/cadastro','/api/conta/senha'].includes(path)||path.startsWith('/api/admin/')||path.startsWith('/api/homologacao/')||path.startsWith('/api/lab/'))return null;
+ if(!path.startsWith('/api/')||['/api/me','/api/login','/api/logout','/api/health','/api/acesso','/api/conta/senha'].includes(path)||path.startsWith('/api/admin/')||path.startsWith('/api/homologacao/')||path.startsWith('/api/lab/'))return null;
  try{
   const user=await identity(request,env);if(!user)return reply({erro:'Entre novamente.'},401);
   const mapping={dashboard:'visao_geral',analise:'visao_geral',movimentacoes:'movimentacoes',contas_receber:'recebimentos',clientes:'clientes',contas:'contas',cartoes:'cartoes',metas:'metas',orcamentos:'orcamentos',vencimentos:'vencimentos'};

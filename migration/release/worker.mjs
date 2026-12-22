@@ -8,7 +8,6 @@ import {createEnvironment} from './services.mjs';
 import {accessEndpoint,accessGate,accessRPC} from './access.mjs';
 import {accessScript} from './access-ui.mjs';
 import {changePassword} from './account.mjs';
-import {signup,signupScript} from './signup.mjs';
 import {experience} from './experience.mjs';
 import {panelScript} from './panel.mjs';
 import {navigation} from './navigation.mjs';
@@ -29,7 +28,6 @@ export default {
   if(!env.REVIEW_API){const denied=await accessGate(request,env);if(denied)return denied;}
   if(url.pathname==='/api/health'&&request.method==='GET')return Response.json({status:'ok',aplicacao:'FinanceiroPro Web',estrutura:'unificada'},{headers:{'cache-control':'no-store'}});
   if(url.pathname==='/api/conta/senha')return changePassword(request,env);
-  if(url.pathname==='/api/conta/cadastro')return signup(request,env);
   if(url.pathname==='/app'||(url.pathname==='/financeiro'&&!url.searchParams.has('modulo')))return Response.redirect(url.origin+'/'+url.search,302);
   if(url.pathname==='/api/financeiro/operacao'){
    if(env.REVIEW_API?.fetch){
@@ -47,7 +45,6 @@ export default {
   if(url.pathname==='/static/financeiro.css')return new Response(css,{headers:{'content-type':'text/css; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
   if(url.pathname==='/static/premium.css')return new Response(premiumCSS,{headers:{'content-type':'text/css; charset=utf-8','cache-control':'no-store'}});
   if(url.pathname==='/static/experience.js')return new Response(experience,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
-  if(url.pathname==='/static/signup.js')return new Response(signupScript,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
   if(url.pathname==='/static/financial-panel.js')return new Response(panelScript,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
   if(url.pathname==='/static/production-navigation.js')return new Response(navigation,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
   if(!env.LEGACY_API?.fetch)return new Response('Acesso temporariamente indisponível',{status:503});

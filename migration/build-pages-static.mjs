@@ -4,7 +4,7 @@ const root=path.dirname(fileURLToPath(import.meta.url));
 export const staticPaths=[
  '/static/app.js','/static/app.css','/static/financeiropro-logo.webp',
  '/static/financeiro.js','/static/financeiro.css','/static/premium.css','/static/experience.js',
- '/static/signup.js','/static/financial-panel.js','/static/production-navigation.js',
+ '/static/financial-panel.js','/static/production-navigation.js',
  '/static/access.js','/static/mobile-app.js',
  ...[32,180,192,512].map(n=>'/static/app-icon-v2-'+n+'.png'),
  '/manifest.webmanifest','/app-sw.js'

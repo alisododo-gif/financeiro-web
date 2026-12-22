@@ -90,7 +90,7 @@ async function adminReadUser(env, id) {
 }
 __name(adminReadUser, "adminReadUser");
 async function dependenciesCount(env, id) {
-  for (const table of ["movimentacoes", "contas", "cartoes", "contas_receber", "metas", "orcamentos", "clientes"]) {
+  for (const table of ["movimentacoes", "contas", "cartoes", "clientes"]) {
     const url = adminUrl(env, table);
     url.searchParams.set("select", "id");
     url.searchParams.set("usuario_id", "eq." + id);
@@ -192,43 +192,12 @@ async function handleAdmin(request, env) {
   return privateJson({ erro: "M\xE9todo n\xE3o suportado." }, 405);
 }
 __name(handleAdmin, "handleAdmin");
-var BACKUP_TABLES = Object.freeze([
-  "usuarios",
-  "contas",
-  "cartoes",
-  "clientes",
-  "contas_receber",
-  "metas",
-  "orcamentos",
-  "movimentacoes"
-]);
-var BACKUP_PAGE_SIZE = 500;
-var BACKUP_MAX_PER_TABLE = 2e4;
 var BACKUP_MAX_PLAINTEXT_BYTES = 8 * 1024 * 1024;
 var BACKUP_FORMAT = "FinanceiroProWebBackupV1";
 var BACKUP_ITERATIONS = 1e5;
 var backupEncode = new TextEncoder();
 var backupJson = /* @__PURE__ */ __name((data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer" } }), "backupJson");
 var b64url = /* @__PURE__ */ __name((bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), "b64url");
-async function backupRead(env, table) {
-  const all = [];
-  for (let offset = 0; offset <= BACKUP_MAX_PER_TABLE; offset += BACKUP_PAGE_SIZE) {
-    const url = new URL("/rest/v1/" + table, "https://hkfyvhthfshnddduckjs.supabase.co");
-    url.searchParams.set("select", "*");
-    url.searchParams.set("order", "id.asc");
-    url.searchParams.set("limit", String(BACKUP_PAGE_SIZE));
-    url.searchParams.set("offset", String(offset));
-    const resp = await fetch(url, { headers: { apikey: env.SUPABASE_BACKEND_KEY, accept: "application/json" }, redirect: "follow" });
-    if (!resp.ok) throw new Error("Falha ao exportar a tabela " + table + " (HTTP " + resp.status + ").");
-    const rows = await resp.json();
-    if (!Array.isArray(rows)) throw new Error("Resposta n\xE3o reconhecida ao exportar " + table + ".");
-    if (all.length + rows.length > BACKUP_MAX_PER_TABLE) throw new Error("A tabela " + table + " excede o limite seguro de exporta\xE7\xE3o. Nenhum backup parcial foi criado.");
-    all.push(...rows);
-    if (rows.length < BACKUP_PAGE_SIZE) return all;
-  }
-  throw new Error("A tabela " + table + " excede o limite configurado.");
-}
-__name(backupRead, "backupRead");
 async function backupEncrypt(cleartext, passphrase) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
   const base = await crypto.subtle.importKey("raw", backupEncode.encode(passphrase), "PBKDF2", false, ["deriveKey"]);

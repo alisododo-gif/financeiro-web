@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {signup} from './release/signup.mjs';
+import worker from './release/worker.mjs';
 import auth from './release/auth.mjs';
 const origin='https://financeiroproweb.pages.dev';
 const env={SUPABASE_URL:'https://hkfyvhthfshnddduckjs.supabase.co',SUPABASE_BACKEND_KEY:'sb_secret_synthetic',SESSION_SECRET:'synthetic-session-secret-for-audit-only-12345',LOGIN_LIMITER:{limit:async()=>({success:true})}};
 const post=(path,data)=>new Request(origin+path,{method:'POST',headers:{origin,'content-type':'application/json','x-financeiro-operacao':'1','cf-connecting-ip':'203.0.113.1'},body:JSON.stringify(data)});
-test('evidence: signup rejects names which cannot be used for login',async()=>{
+test('public signup is closed and invalid names cannot log in',async()=>{
  const saved=globalThis.fetch;let calls=0;
  try{globalThis.fetch=async()=>{calls++;return Response.json({ok:true});};
- const r=await signup(post('/api/conta/cadastro',{usuario:'Joao Teste',telefone:'65999990000',senha:'synthetic-password',confirmacao:'synthetic-password'}),env);
- assert.equal(r.status,400);assert.equal(calls,0);
+ const r=await worker.fetch(post('/api/conta/cadastro',{usuario:'Joao Teste',telefone:'65999990000',senha:'synthetic-password',confirmacao:'synthetic-password'}),env);
+ assert.ok(r.status>=400);assert.equal(calls,0);
  assert.equal((await auth.fetch(post('/api/login',{usuario:'Joao Teste',senha:'synthetic-password'}),env)).status,401);assert.equal(calls,0);
  }finally{globalThis.fetch=saved;}
 });
