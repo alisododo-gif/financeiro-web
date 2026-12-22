@@ -3,7 +3,7 @@ class Element extends EventTarget{constructor(tag,text){super();this.tag=tag;thi
 function setup(){const main=new Element('main'),context={node:(t,s)=>new Element(t,s),$ :()=>({closest:()=>main})};vm.createContext(context);vm.runInContext(modalHelpers,context);return {main,context};}
 test('cancel and Escape resolve false without proceeding to a mutation',async()=>{for(const escape of [false,true]){const {main,context}=setup();let writes=0;const result=vm.runInContext("ask('<b>Excluir cliente?</b>')",context).then(ok=>{if(ok)writes++;return ok;});const dialog=main.children[0];assert.equal(dialog.children[1].textContent,'<b>Excluir cliente?</b>');if(escape)dialog.dispatchEvent(new Event('cancel',{cancelable:true}));else dialog.children[2].children[0].onclick();assert.equal(await result,false);assert.equal(writes,0);assert.equal(dialog.removed,true);}});
 test('confirmation proceeds exactly once and removes the dialog',async()=>{const {main,context}=setup();const result=vm.runInContext("ask('Marcar pago?')",context);const d=main.children[0];d.children[2].children[1].onclick();assert.equal(await result,true);assert.equal(d.removed,true);});
-test('all integrated scripts parse with modal actions and administration tabs',()=>{new vm.Script(script);new vm.Script(accessScript);assert.doesNotMatch(script,/\bconfirm\(/);assert.match(script,/if\(!await ask\(\(r\[field\]/);for(const text of ['Clientes do sistema','Planos e teste de 7 dias','Acesso por usuário','Cópia de segurança'])assert.ok(accessScript.includes(text));});
+test('all integrated scripts parse with modal actions and administration tabs',()=>{new vm.Script(script);new vm.Script(accessScript);assert.doesNotMatch(script,/\bconfirm\(/);assert.match(script,/if\(!await ask\('Excluir '\+r\.descricao/);for(const text of ['Clientes do sistema','Planos e teste de 7 dias','Acesso por usuário','Cópia de segurança'])assert.ok(accessScript.includes(text));});
 
 test('failed or timed-out operations unlock their controls without enabling previously disabled actions',async()=>{
  for(const name of ['Error','TimeoutError']){
@@ -19,12 +19,12 @@ test('failed or timed-out operations unlock their controls without enabling prev
  }
 });
 
-test('invoice opened from due dates offers consultation, while purchase editing stays in Cards',async()=>{
- for(const table of ['vencimentos','cartoes']){
+test('invoice opened from due dates offers consultation, without purchase editing',async()=>{
+ {const table='vencimentos';
   const items=new Element('div');items.replaceChildren=()=>{items.children=[];};
   const c=vm.createContext({table,invoiceSnapshot:null,invoiceSettle:{},invoiceItems:items,invoiceSummary:{},invoiceTitle:{},invoiceCard:{id:1,nome_cartao:'Synthetic'},invoiceMonth:{value:'2026-10'},node:(t,s)=>new Element(t,s),button:(t)=>new Element('button',t),money:v=>String(v),api:async()=>({registros:[{id:2,descricao:'Synthetic purchase',valor:10,pago:false}]})});
-  vm.runInContext(script.slice(script.indexOf('async function consultInvoice(){'),script.indexOf('async function snapshotMovement(')),c);await vm.runInContext('consultInvoice()',c);
+  vm.runInContext(script.slice(script.indexOf('async function consultInvoice(){'),script.indexOf('for(const [value,label]of Object.entries(modules))')),c);await vm.runInContext('consultInvoice()',c);
   const buttons=items.children[0].children[0].children.filter(x=>x.tag==='button').map(x=>x.textContent);
-  assert.deepEqual(buttons,table==='cartoes'?['Editar compra','Excluir compra']:[]);assert.equal(c.invoiceSettle.hidden,false);
+  assert.deepEqual(buttons,[]);assert.equal(c.invoiceSettle.hidden,false);
  }
 });

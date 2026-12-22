@@ -333,3 +333,5 @@ input {
     grid-template-columns: 1fr;
   }
 }
+.shortcut-address{display:grid;gap:6px;justify-items:start;margin:12px 0}.shortcut-address code{overflow-wrap:anywhere;user-select:all}.shortcut-address input{width:100%}
+.repeat-hint{color:var(--ink);font-size:14px;margin:0}

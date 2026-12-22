@@ -3055,6 +3055,10 @@ body {
     margin-top: 10px;
     font-size: 12px;
   }
+  .main .module-head .module-actions > .icon-action ~ .tv-import {
+    grid-column: 2/-1;
+    justify-self: end;
+  }
   .main .account-card .card-actions > button {
     min-height: 38px !important;
   }
@@ -3078,6 +3082,10 @@ body {
   }
   .main .module-head > p {
     grid-row: 2;
+  }
+  .main .module-head > #notice {
+    grid-row: 4;
+    margin-top: 10px;
   }
   .main .planning-card {
     gap: 6px;

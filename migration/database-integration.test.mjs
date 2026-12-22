@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';
 import {PGlite} from '@electric-sql/pglite';import {pgcrypto} from '@electric-sql/pglite/contrib/pgcrypto';
+import {launchRows} from './launch.mjs';
 import {restoreApplication} from '../tools/restore-application.mjs';
 const root=new URL('../',import.meta.url);
 async function database(){const db=new PGlite({extensions:{pgcrypto}});await db.exec("CREATE ROLE anon;CREATE ROLE authenticated;CREATE ROLE service_role BYPASSRLS;CREATE SCHEMA auth;CREATE TABLE auth.users(id uuid PRIMARY KEY);CREATE SCHEMA extensions;CREATE EXTENSION pgcrypto WITH SCHEMA extensions;");return db;}
@@ -11,7 +12,7 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  const baseline={format:'FinanceiroProDatabaseBackupV2',version:2,consistent:true,definition:d,tables:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,[]])),counts:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,0]))};
  await restoreApplication(db,baseline);await db.exec('GRANT ALL ON ALL TABLES IN SCHEMA public,financeiropro_operacoes TO service_role;');
  for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
- await db.exec("INSERT INTO public.usuarios(id,usuario,senha,status,is_admin,role) VALUES (1,'synthetic_admin',repeat('a',64),'ativo',true,'admin'),(2,'synthetic_user',repeat('b',64),'ativo',false,'user');INSERT INTO financeiropro_operacoes.access_settings(id,modules,contact) VALUES(true,'{\"contas\":true,\"novo_lancamento\":true,\"movimentacoes\":true,\"clientes\":true,\"cartoes\":true,\"visao_geral\":true}','5565999990000');");
+ await db.exec("INSERT INTO public.usuarios(id,usuario,senha,status,is_admin,role) VALUES (1,'synthetic_admin',repeat('a',64),'ativo',true,'admin'),(2,'synthetic_user',repeat('b',64),'ativo',false,'user');INSERT INTO financeiropro_operacoes.access_settings(id,modules,contact) VALUES(true,'{\"contas\":true,\"novo_lancamento\":true,\"movimentacoes\":true,\"clientes\":true,\"cartoes\":true,\"visao_geral\":true,\"vencimentos\":true}','5565999990000');");
  const call=async(owner,key)=>db.query("select public.fp_financeiro_modulo_v1($1,'contas','criar',null,$2::jsonb,null,$3::uuid,'contas') result",[owner,JSON.stringify({nome:'Synthetic '+owner,saldo:0}),key]);
  const keys=Array.from({length:60},()=>crypto.randomUUID());await Promise.all(keys.map((key,i)=>call(i%2+1,key)));
  assert.equal((await db.query('select count(*)::int n from public.contas')).rows[0].n,60);
@@ -30,5 +31,15 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  assert.equal((await target.query('select session_version from public.usuarios where id=2')).rows[0].session_version,Number(before)+1);
  assert.equal((await target.query("select has_function_privilege('anon','public.fp_backup_snapshot_v2(bigint)','execute') ok")).rows[0].ok,false);
  await assert.rejects(()=>restoreApplication(target,snapshot));
+ // Vencimento criado pela tela: aparece na lista e no atalho, pode ser editado, pago e excluído.
+ const account=(await target.query('select min(id)::int id from public.contas where usuario_id=2')).rows[0].id,today=(await target.query("select to_char(now() AT TIME ZONE 'America/Cuiaba','YYYY-MM-DD') d")).rows[0].d;
+ const due=async(modulo,acao,id,dados,versao=null)=>(await target.query("select public.fp_financeiro_modulo_v1(2,'movimentacoes',$1,$2::bigint,$3::jsonb,$4,$5::uuid,$6) r",[acao,id,JSON.stringify(dados),versao,crypto.randomUUID(),modulo])).rows[0].r;
+ const registros=launchRows({descricao:'Synthetic due',valor:50.25,data:today,tipo:'Despesa',categoria:'Outros',forma_pagamento:'Boleto',conta_id:account,cartao_id:null,tags:null,modalidade:'Único',quantidade:1});
+ let row=(await due('novo_lancamento','criar_lote',null,{registros})).registros[0];
+ const alerts=async()=>(await target.query('select descricao from public.movimentacoes_hoje where usuario_id=2')).rows.length;
+ assert.equal(await alerts(),1);assert.equal((await due('vencimentos','listar',null,{periodo:today.slice(0,7)})).registros.length,1);
+ row=(await due('movimentacoes','editar',row.id,{descricao:'Synthetic due 2',valor:60,data:today},row._versao)).registro;assert.equal(row.valor,60);assert.equal(row.conta_id,account);
+ row=(await due('vencimentos','editar',row.id,{pago:true},row._versao)).registro;assert.equal(await alerts(),0);
+ await due('movimentacoes','excluir',row.id,{},row._versao);assert.equal((await due('vencimentos','listar',null,{periodo:today.slice(0,7)})).registros.length,0);
  }finally{await db.close();if(target)await target.close();}
 });

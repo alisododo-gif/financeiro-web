@@ -19,18 +19,14 @@ export const experience=String.raw`
  dialog.querySelector('#account-cancel').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>accountForm.reset());
  accountForm.addEventListener('submit',async event=>{event.preventDefault();const submit=accountForm.querySelector('[type=submit]');if(submit.disabled)return;const data=Object.fromEntries(new FormData(accountForm));if(data.nova!==data.confirmacao){accountMessage.textContent='A confirmação deve ser igual à nova senha.';return;}submit.disabled=true;accountMessage.textContent='Verificando e salvando...';try{const response=await fetch('/api/conta/senha',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-financeiro-operacao':'1'},body:JSON.stringify(data)});const result=await response.json();if(!response.ok)throw Error(result.erro||'Não foi possível alterar a senha');accountForm.reset();document.dispatchEvent(new Event('fp:session-reset'));location.replace('/app');}catch(error){accountMessage.textContent=error.message;}finally{submit.disabled=false;}});
- const additions=[['accounts-view-btn','Contas'],['goals-view-btn','Metas'],['budgets-view-btn','Orçamentos']];
- for(const [id,label]of additions){if(document.getElementById(id))continue;const b=document.createElement('button');b.id=id;b.type='button';b.textContent=label;nav?.append(b);}
  const sidebar=document.createElement('aside');sidebar.className='sidebar';sidebar.setAttribute('aria-label','Navegação principal');
  const brand=document.createElement('div');brand.className='sidebar-brand';brand.setAttribute('aria-label','FinanceiroPro Web');const brandImage=document.createElement('img');brandImage.src=document.querySelector('.login-logo img')?.getAttribute('src')||'/static/financeiropro-logo.webp';brandImage.alt='FinanceiroPro Web';brand.append(brandImage);sidebar.append(brand);
- const entries=[['finance-view-btn','Visão geral','◈'],['launch-view-btn','Novo lançamento','＋'],['manage-view-btn','Movimentações','⇄'],['invoices-view-btn','Cartões e faturas','▤'],['receivables-view-btn','Recebimentos','↙'],['due-view-btn','Vencimentos','▦'],['clients-view-btn','Clientes','♙'],['accounts-view-btn','Contas','▣'],['goals-view-btn','Metas','◎'],['budgets-view-btn','Orçamentos','◴'],['admin-view-btn','Administração','⚙']];
+ const entries=[['clients-view-btn','Clientes','♙'],['due-view-btn','Vencimentos','▦'],['admin-view-btn','Administração','⚙']];
  if(nav){nav.setAttribute('aria-label','Seções do sistema');for(const [id,label,icon]of entries){const b=document.getElementById(id);if(!b)continue;b.replaceChildren();const i=document.createElement('span');i.className='nav-icon';i.setAttribute('aria-hidden','true');i.textContent=icon;b.append(i,document.createTextNode(label));nav.append(b);}
   const group=(title,ids)=>{const box=document.createElement('details'),caption=document.createElement('summary');box.className='nav-group';caption.textContent=title;box.append(caption);for(const id of ids){const b=document.getElementById(id);if(b)box.append(b);}nav.append(box);return box;};
-  const more=group('Mais opções',['receivables-view-btn','accounts-view-btn','goals-view-btn','budgets-view-btn','admin-view-btn']),settings=group('Ajustes',[]);
-  const syncGroups=()=>{const empty=![...more.querySelectorAll('button')].some(b=>!b.hidden&&!b.classList.contains('hidden'));if(more.hidden!==empty)more.hidden=empty;if(more.querySelector('.view-active'))more.open=true;};
-  new MutationObserver(syncGroups).observe(more,{subtree:true,attributes:true,attributeFilter:['class','hidden']});syncGroups();
+  const settings=group('Ajustes',['admin-view-btn']);
   settings.append(account,toggle);const logout=document.getElementById('logout-btn');if(logout){logout.classList.add('sidebar-logout');settings.append(logout);}sidebar.append(nav);}
- const note=document.createElement('div');note.className='sidebar-note';note.innerHTML='<b>Um só lugar para suas finanças</b>Contas, clientes e planejamento conectados ao seu dia a dia.';sidebar.append(note);app.prepend(sidebar);
+ const note=document.createElement('div');note.className='sidebar-note';note.innerHTML='<b>Clientes e vencimentos</b>O que você tem a receber e a pagar, em um só lugar.';sidebar.append(note);app.prepend(sidebar);
  sidebar.id='fp-sidebar';
  const mobileBar=document.createElement('div');mobileBar.className='mobile-toolbar';
  const mobileButton=document.createElement('button');mobileButton.type='button';mobileButton.className='outlined mobile-menu-button';mobileButton.textContent='☰ Menu';mobileButton.setAttribute('aria-controls','fp-sidebar');mobileButton.setAttribute('aria-expanded','false');
@@ -43,7 +39,6 @@ export const experience=String.raw`
  document.addEventListener('fp:close-menu',()=>setDrawer(false));mobileMedia.addEventListener('change',()=>setDrawer(false));setDrawer(false);
  document.addEventListener('keydown',event=>{if(!drawerOpen)return;if(event.key==='Escape'){event.preventDefault();setDrawer(false,true);}if(event.key==='Tab'){const focusable=[...sidebar.querySelectorAll('button:not([disabled]),summary')].filter(b=>b.getClientRects().length),first=focusable[0],last=focusable.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}}});
  const updateMobileTitle=()=>{const active=nav?.querySelector('.view-active');mobileTitle.textContent=active?active.textContent.replace(/^[^\p{L}]+/u,''):'FinanceiroPro Web';};if(nav)new MutationObserver(updateMobileTitle).observe(nav,{subtree:true,attributes:true,attributeFilter:['class']});updateMobileTitle();
- for(const [id,label,note]of [['income','Receitas','Entradas do período'],['expense','Despesas','Compromissos do período'],['balance','Saldo do período','Receitas menos despesas'],['efficiency','Eficiência','Saldo em relação às receitas']]){const value=document.getElementById(id),card=value?.closest('.kpi');if(!card)continue;card.querySelector('.kpi-title').textContent=label;card.title=note;}
  for(const h of document.querySelectorAll('.heading h2'))h.textContent=h.textContent.replace(/^[^\p{L}\p{N}]+/u,'');
  const status=document.getElementById('status');
  const idleLimit=2*60*60*1000,activityKey='fp-last-activity';let lastActivity=Date.now(),lastSaved=0,expiring=false;
@@ -58,9 +53,7 @@ export const experience=String.raw`
  checkIdle();
  const sync=()=>{const logged=!app.classList.contains('hidden');document.body.classList.toggle('signed-in',logged);if(status&&/Homologação|Versão de testes|Finanças reais em consulta|Financeiro em leitura/.test(status.textContent))status.textContent=logged?'Sessão protegida · Dados sincronizados':'Seu financeiro, em um só lugar';};
  new MutationObserver(sync).observe(app,{attributes:true,attributeFilter:['class']});if(status)new MutationObserver(sync).observe(status,{childList:true,characterData:true,subtree:true});sync();
- const recordHelp=document.querySelector('.record-title p');if(recordHelp)recordHelp.textContent='Explore seu extrato ou abra um módulo para gerenciar seus registros.';
- const periodHelp=document.querySelector('.records .help');if(periodHelp)periodHelp.textContent='Crédito segue o mês da fatura; os demais meios seguem a data do lançamento. A mesma regra vale para os relatórios.';
- const footer=document.querySelector('footer');if(footer)footer.textContent='FinanceiroPro Web · Organize hoje. Planeje o próximo passo.';
+ const footer=document.querySelector('footer');if(footer)footer.textContent='FinanceiroPro Web · Clientes e vencimentos';
 })();
 `;
 

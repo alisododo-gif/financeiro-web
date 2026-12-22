@@ -1,6 +1,5 @@
 import {deleteUserEndpoint} from './delete-user.mjs';
 import {appIcon} from '../app-icons.mjs';
-import {financialMonth} from '../monthly.mjs';
 import {appManifest,appServiceWorker,mobileAppScript} from '../mobile-app.mjs';
 import {shortcutsEndpoint} from '../shortcuts.mjs';
 import {tvImportEndpoint} from '../tv-import.mjs';
@@ -8,7 +7,6 @@ import {premiumCSS} from './premium.mjs';
 import {createEnvironment} from './services.mjs';
 import {accessEndpoint,accessGate,accessRPC} from './access.mjs';
 import {accessScript} from './access-ui.mjs';
-import {parityScript} from '../parity.mjs';
 import {changePassword} from './account.mjs';
 import {signup,signupScript} from './signup.mjs';
 import {experience} from './experience.mjs';
@@ -19,19 +17,12 @@ export default {
  async fetch(request,bindings){
   const env=createEnvironment(bindings);
   const url=new URL(request.url);
-  if(url.pathname==='/api/admin/entregas'){
-   if(request.method!=='GET')return Response.json({erro:'Método não permitido'},{status:405});
-   const response=await env.PROD_API.fetch(new Request(url.origin+'/api/me',{headers:{cookie:request.headers.get('cookie')||''}}));
-   if(!response.ok)return Response.json({erro:'Entre novamente'},{status:401});const user=await response.json();
-   if(user.admin!==true)return Response.json({erro:'Somente administrador'},{status:403});
-   try{return Response.json(await accessRPC(env,'fp_delivery_status_v1',{p_actor:user.id}),{headers:{'cache-control':'no-store'}});}catch{return Response.json({erro:'Consulta indisponível'},{status:503});}
-  }
   if(/^\/api\/admin\/usuarios\/\d+\/exclusao$/.test(url.pathname)||(request.method==='DELETE'&&/^\/api\/admin\/usuarios\/\d+$/.test(url.pathname)))return deleteUserEndpoint(request,env);
   const icon=appIcon(url.pathname);if(icon&&['GET','HEAD'].includes(request.method))return icon;
   if(url.pathname==='/manifest.webmanifest')return Response.json(appManifest,{headers:{'content-type':'application/manifest+json','cache-control':'no-cache'}});
   if(url.pathname==='/app-sw.js')return new Response(appServiceWorker,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-cache','service-worker-allowed':'/'}});
   if(url.pathname==='/static/mobile-app.js')return new Response(mobileAppScript,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
-  if(['/api/admin/atalhos','/api/conta/atalhos'].includes(url.pathname)||url.pathname.startsWith('/api/atalhos/'))return shortcutsEndpoint(request,env);
+  if(url.pathname==='/api/conta/atalhos'||url.pathname.startsWith('/api/atalhos/'))return shortcutsEndpoint(request,env);
   if(['/api/clientes/importar-tv','/api/clientes/integracao-tv'].includes(url.pathname))return tvImportEndpoint(request,env);
   if(url.pathname==='/api/acesso'||url.pathname==='/api/admin/acessos')return accessEndpoint(request,env);
   if(url.pathname==='/static/access.js')return new Response(accessScript,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
@@ -39,14 +30,6 @@ export default {
   if(url.pathname==='/api/health'&&request.method==='GET')return Response.json({status:'ok',aplicacao:'FinanceiroPro Web',estrutura:'unificada'},{headers:{'cache-control':'no-store'}});
   if(url.pathname==='/api/conta/senha')return changePassword(request,env);
   if(url.pathname==='/api/conta/cadastro')return signup(request,env);
-  if(url.pathname==='/api/financeiro/ano'&&request.method==='GET'){
-   const year=url.searchParams.get('ano');if(!/^20\d{2}$/.test(year||''))return Response.json({erro:'Ano inválido'},{status:400});
-   const headers=new Headers(request.headers);headers.set('origin',url.origin);headers.set('content-type','application/json');headers.set('x-financeiro-operacao','1');
-   const result=await handle(new Request(url.origin+'/api/financeiro/operacao',{method:'POST',headers,body:JSON.stringify({tabela:'movimentacoes',acao:'listar',modulo:'visao_geral',dados:{ano:year}})}),env);
-   if(!result.ok)return result;
-   const data=await result.json(),registros=data.registros.filter(row=>financialMonth(row).startsWith(year+'-'));
-   return Response.json({ano:Number(year),registros,total:registros.length},{headers:{'cache-control':'no-store'}});
-  }
   if(url.pathname==='/app'||(url.pathname==='/financeiro'&&!url.searchParams.has('modulo')))return Response.redirect(url.origin+'/'+url.search,302);
   if(url.pathname==='/api/financeiro/operacao'){
    if(env.REVIEW_API?.fetch){
@@ -64,7 +47,6 @@ export default {
   if(url.pathname==='/static/financeiro.css')return new Response(css,{headers:{'content-type':'text/css; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}});
   if(url.pathname==='/static/premium.css')return new Response(premiumCSS,{headers:{'content-type':'text/css; charset=utf-8','cache-control':'no-store'}});
   if(url.pathname==='/static/experience.js')return new Response(experience,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
-  if(url.pathname==='/static/parity.js')return new Response(parityScript,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
   if(url.pathname==='/static/signup.js')return new Response(signupScript,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
   if(url.pathname==='/static/financial-panel.js')return new Response(panelScript,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});
   if(url.pathname==='/static/production-navigation.js')return new Response(navigation,{headers:{'content-type':'text/javascript; charset=utf-8','cache-control':'no-store'}});

@@ -1,9 +1,10 @@
-import {shortcutsUI} from '../shortcuts-ui.mjs';
 import {adminLayout,globalDialog} from '../admin-layout.mjs';
 export const accessScript=String.raw`
 (()=>{'use strict';
-const labels={visao_geral:'Visão geral / resumo',novo_lancamento:'Novo lançamento',movimentacoes:'Movimentações',cartoes:'Cartões e faturas',recebimentos:'Recebimentos',vencimentos:'Vencimentos',clientes:'Clientes',contas:'Contas',metas:'Metas',orcamentos:'Orçamentos'};
-const nav={'finance-view-btn':'visao_geral','launch-view-btn':'novo_lancamento','manage-view-btn':'movimentacoes','invoices-view-btn':'cartoes','receivables-view-btn':'recebimentos','due-view-btn':'vencimentos','clients-view-btn':'clientes','accounts-view-btn':'contas','goals-view-btn':'metas','budgets-view-btn':'orcamentos'};
+const labels={clientes:'Clientes',vencimentos:'Vencimentos'};
+// Lançar e editar vencimentos usa estas permissões no banco; elas acompanham o módulo Vencimentos.
+const dueModules=['novo_lancamento','movimentacoes','cartoes','contas'];
+const nav={'clients-view-btn':'clientes','due-view-btn':'vencimentos'};
 const app=document.getElementById('app-panel');if(!app)return;
 let access=null,busy=false,adminLoaded=false,selectedUser='';
 const node=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
@@ -16,8 +17,7 @@ function apply(data){
  for(const [id,module]of Object.entries(nav)){const button=document.getElementById(id);if(button){button.hidden=!data.modules?.[module];button.setAttribute('aria-disabled',String(!data.modules?.[module]));}}
  const active=document.querySelector('.view-nav .view-active'),activeModule=active&&nav[active.id];
  if(data.allowed&&activeModule&&!data.modules?.[activeModule]){
-  for(const e of app.querySelectorAll('[id$="-content"]'))e.classList.add('hidden');
-  const next=Object.keys(nav).find(id=>data.modules?.[nav[id]]);
+    const next=Object.keys(nav).find(id=>data.modules?.[nav[id]]);
   if(next)document.getElementById(next)?.click();
  }
  banner.hidden=!data.allowed||data.mode!=='trial';banner.replaceChildren();
@@ -29,15 +29,14 @@ const admin=document.getElementById('admin-content'),panel=node('article');panel
 ${globalDialog}
 if(!admin)return;
 ${adminLayout}
-${shortcutsUI}
 const status=node('p');status.setAttribute('role','status');
-async function save(data){try{status.textContent='Salvando...';await api(data);await loadAdmin();status.textContent='Acesso atualizado no site e no Telegram.';await refresh();}catch(e){status.textContent=e.message;}}
+async function save(data){try{status.textContent='Salvando...';await api(data);await loadAdmin();status.textContent='Acesso atualizado.';await refresh();}catch(e){status.textContent=e.message;}}
 function fields(values,override=false){const grid=node('div');grid.className='access-options';for(const [key,label]of Object.entries(labels)){const wrap=node('label',label),input=node('select');input.name=key;
  for(const [value,text]of [...(override?[['default','Usar padrão']]:[]),['true','Liberado'],['false','Bloqueado']])input.append(new Option(text,value));
  input.value=Object.hasOwn(values,key)?String(values[key]):override?'default':'true';wrap.append(input);grid.append(wrap);}return grid;}
-function readFields(grid){return Object.fromEntries([...grid.querySelectorAll('select')].filter(x=>x.value!=='default').map(x=>[x.name,x.value==='true']));}
+function readFields(grid){const values=Object.fromEntries([...grid.querySelectorAll('select')].filter(x=>x.value!=='default').map(x=>[x.name,x.value==='true']));if(Object.hasOwn(values,'vencimentos'))for(const name of dueModules)values[name]=values.vencimentos;return values;}
 async function loadAdmin(){const data=await api();adminLoaded=true;panel.replaceChildren(node('h2','Planos, teste de 7 dias e módulos'),node('p','O padrão vale para todos que não tenham exceções individuais. A liberação após pagamento remove o prazo de teste; o acesso fica ativo até você bloquear. Administradores mantêm acesso completo.'));
- const defaults=fields(data.defaults),defaultButton=node('button','Salvar módulos padrão');defaultButton.type='button';defaultButton.onclick=()=>save({acao:'padrao',dados:{modules:readFields(defaults)}});panel.append(node('h3','Módulos padrão'),defaults,defaultButton);
+ const defaults=fields(data.defaults),defaultButton=node('button','Salvar módulos padrão');defaultButton.type='button';defaultButton.onclick=()=>save({acao:'padrao',dados:{modules:{...data.defaults,...readFields(defaults)}}});panel.append(node('h3','Módulos padrão'),defaults,defaultButton);
  const select=node('select');select.setAttribute('aria-label','Usuário para configurar acesso');for(const u of data.users.filter(u=>!u.admin))select.append(new Option(u.usuario+' · '+(u.access.mode==='trial'?'Teste':u.access.mode==='blocked'?'Bloqueado':'Liberado'),String(u.id)));if([...select.options].some(o=>o.value===selectedUser))select.value=selectedUser;
  const detail=node('div');detail.className='access-user';userPanel.replaceChildren(node('h2','Acesso por usuário'),select,detail);admin.append(status);
  function render(){detail.replaceChildren();const u=data.users.find(x=>String(x.id)===select.value);if(!u){detail.append(node('p','Nenhum usuário comum cadastrado.'));return;}

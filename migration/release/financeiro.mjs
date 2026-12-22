@@ -3,12 +3,8 @@ import {financeiroHTML,financeiroCSS,financeiroJS} from '../ui-gerado.mjs';
 import {tvImportUI} from '../tv-import-ui.mjs';
 import {clientShortcutsUI} from '../client-shortcuts-ui.mjs';
 import {modalHelpers} from '../modal-ui.mjs';
-import {quickLaunchUI} from '../quick-launch-ui.mjs';
-import {goalProgress,budgetProgress,receivableTotals,cardBalances,cardMonthRows} from '../legacy-rules.mjs';
 import { launchRows } from '../launch.mjs';
-import {monthlyRows,monthlyTotals,invoiceState,closingNotice,dueRows,goalAmount,shiftMonth,invoiceDueOffset,invoiceDueDate} from '../monthly.mjs';
-import {reportBrowser} from '../reports.mjs';
-import {customerPeriodMatches} from '../customer-period.mjs';
+import {invoiceState,dueRows,shiftMonth,invoiceDueOffset,invoiceDueDate} from '../monthly.mjs';
 import {createReadCache} from '../read-cache.mjs';
 function customerList(rows,query='',state=''){
  const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
@@ -17,7 +13,7 @@ function customerList(rows,query='',state=''){
 }
 
 const RPC='https://hkfyvhthfshnddduckjs.supabase.co/rest/v1/rpc/fp_financeiro_modulo_v1';
-const TABLES=['contas','cartoes','movimentacoes','contas_receber','metas','orcamentos','clientes'];
+const TABLES=['contas','cartoes','movimentacoes','clientes'];
 const json=(value,status=200)=>Response.json(value,{status,headers:{'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'}});
 export async function handle(request,env){
  const url=new URL(request.url);
@@ -59,16 +55,9 @@ export const html=financeiroHTML;
 export const css=financeiroCSS;
 export const script=fill(financeiroJS,{
  'cache-de-leitura':String.raw`const createReadCache=${createReadCache.toString()};`,
- 'regras-financeiras':String.raw`const customerPeriodMatches=${customerPeriodMatches.toString()};
-const customerList=${customerList.toString()};
-const monthlyRows=${monthlyRows.toString()};const monthlyTotals=${monthlyTotals.toString()};const invoiceState=${invoiceState.toString()};const closingNotice=${closingNotice.toString()};const dueRows=${dueRows.toString()};const shiftMonth=${shiftMonth.toString()};const invoiceDueOffset=${invoiceDueOffset.toString()};const invoiceDueDate=${invoiceDueDate.toString()};
-const goalAmount=${goalAmount.toString()};
-${reportBrowser}
-const goalProgress=${goalProgress.toString()};const budgetProgress=${budgetProgress.toString()};const receivableTotals=${receivableTotals.toString()};
-const cardBalances=${cardBalances.toString()};
-const cardMonthRows=${cardMonthRows.toString()};`,
+ 'regras-financeiras':String.raw`const customerList=${customerList.toString()};
+const invoiceState=${invoiceState.toString()};const dueRows=${dueRows.toString()};const shiftMonth=${shiftMonth.toString()};const invoiceDueOffset=${invoiceDueOffset.toString()};const invoiceDueDate=${invoiceDueDate.toString()};`,
  'janelas':String.raw`${modalHelpers}`,
- 'lancamento-rapido':String.raw`${quickLaunchUI}`,
  'importacao-tv':String.raw`${tvImportUI}`,
  'atalhos-clientes':String.raw`${clientShortcutsUI}`
 });

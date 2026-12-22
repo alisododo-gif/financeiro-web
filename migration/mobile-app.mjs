@@ -3,13 +3,13 @@ export const appManifest={id:'/',name:'FinanceiroPro Web',short_name:'Financeiro
 export const appServiceWorker=String.raw`
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
-self.addEventListener('fetch',event=>{if(event.request.mode!=='navigate')return;event.respondWith(fetch(event.request).catch(()=>new Response('<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinanceiroPro Web</title><body><h1>Você está sem conexão</h1><p>Conecte-se à internet e atualize esta página para acessar suas finanças.</p></body></html>',{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'},status:503})));});
+self.addEventListener('fetch',event=>{if(event.request.mode!=='navigate')return;event.respondWith(fetch(event.request).catch(()=>new Response('<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinanceiroPro Web</title><body><h1>Você está sem conexão</h1><p>Conecte-se à internet e atualize esta página para acessar o sistema.</p></body></html>',{headers:{'content-type':'text/html; charset=utf-8','cache-control':'no-store'},status:503})));});
 `;
 export const mobileAppScript=String.raw`
 window.addEventListener('load',()=>{'use strict';
  const app=document.getElementById('app-panel');if(!app)return;
  const dock=document.createElement('nav');dock.className='mobile-dock';dock.setAttribute('aria-label','Atalhos do aplicativo');
- const routes=[['Início','finance-view-btn','⌂'],['Lançar','launch-view-btn','＋'],['Extrato','manage-view-btn','⇄'],['Menu',null,'☰']];
+ const routes=[['Clientes','clients-view-btn','♙'],['Vencimentos','due-view-btn','▦'],['Menu',null,'☰']];
  for(const [label,id,icon]of routes){const b=document.createElement('button');b.type='button';b.dataset.target=id||'';b.setAttribute('aria-label',label);const i=document.createElement('span');i.textContent=icon;i.setAttribute('aria-hidden','true');b.append(i,document.createTextNode(label));b.onclick=()=>{if(id)document.getElementById(id)?.click();else document.querySelector('.mobile-menu-button')?.click();};dock.append(b);}
  document.body.append(dock);
  const sync=()=>{dock.hidden=app.classList.contains('hidden')||app.style.display==='none';for(const b of dock.children){const original=b.dataset.target&&document.getElementById(b.dataset.target);if(original){b.hidden=original.hidden||original.classList.contains('hidden');b.setAttribute('aria-current',original.classList.contains('view-active')?'page':'false');}}};

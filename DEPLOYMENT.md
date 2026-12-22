@@ -10,7 +10,7 @@ Após testes, publique o Worker `financeiroproweb` com essa configuração. Por 
 
 ## Cloudflare Pages
 
-Execute `npm run build`. Envie os 21 arquivos públicos com seus hashes ao armazenamento de assets do Pages usando uma autorização temporária de upload. Depois publique no projeto `financeiroproweb`, branch `main`, o manifesto gerado e `_worker.js`, `_routes.json` e `_headers`.
+Execute `npm run build`. Envie os 18 arquivos públicos com seus hashes ao armazenamento de assets do Pages usando uma autorização temporária de upload. Depois publique no projeto `financeiroproweb`, branch `main`, o manifesto gerado e `_worker.js`, `_routes.json` e `_headers`.
 
 A configuração de produção do Pages deve preservar o binding de serviço `FINANCEIRO_APP` para o Worker `financeiroproweb`. Os caminhos estáticos excluídos em `_routes.json` continuam fora das invocações do Worker. Não inclua páginas privadas ou respostas personalizadas no manifesto.
 
@@ -31,11 +31,9 @@ Os scripts 20261120_03 a 20261120_08 foram aplicados juntos na migração `audit
 
 Não retorne a um Worker anterior ao suporte a `session_version`: ele não respeita a revogação central de sessões. As funções de backup e entrega são executáveis exclusivamente pelo backend. A restauração completa do banco da aplicação está descrita em RECOVERY.md; não restaure na produção como teste.
 
-## Bot
+## Atalhos do iPhone
 
-As fontes Python e `discloud.config` ficam na raiz. Configure `TELEGRAM_TOKEN`, `SUPABASE_URL` e `SUPABASE_KEY` exclusivamente no ambiente protegido do serviço. O bot usa o mesmo projeto FinanceiroPro. Publicar o site não publica o bot, mas o repositório possui integração automática com o Discloud para a branch principal. Confira o status `discloud/commit` após enviar mudanças. Na consolidação de 20/11/2026, essa integração informou “Aplicação atualizada com sucesso” para o bot existente. Não reative o antigo piloto de TV.
-
-`requirements.txt` contém uma cópia integral de requirements.lock com verificação de hashes, pois o build do Discloud disponibiliza apenas requirements.txt antes da instalação; mantenha os dois sincronizados; requirements.in contém as dependências diretas. Ao atualizar bibliotecas, regenere o lock para Python 3.11 e valide no Linux. A ordem de publicação desta correção é banco, Worker/Pages e depois GitHub/Discloud, para que o bot encontre os RPCs V2 de entrega. A implantação não envia mensagens de teste.
+`GET /api/atalhos/<consulta>` responde somente `clientes_cobrar_amanha`, `movimentacoes_hoje` (vencimentos de hoje) e `faturas_vencendo_hoje`, com o cabeçalho `Authorization` gerado na tela. `usuarios` e `recebimentos_hoje` foram retiradas e respondem lista vazia para não interromper automações já montadas. Existe um único acesso por usuário: gerar outro invalida o anterior.
 
 ## Sincronização da TV
 
@@ -43,4 +41,4 @@ Preserve o processo e o proprietário definidos em [migration/TV-INTEGRATION.md]
 
 ## Vencimento das faturas (22/12/2026)
 
-Quando o dia de vencimento é anterior ao dia de fechamento, a fatura vence no mês seguinte à competência. A regra vale para o site, o bot e a view `faturas_vencendo_hoje`. Publique na ordem: `migration/schema/20261222_01_invoice_due_month.sql`, Worker/Pages e depois GitHub/Discloud. A migração só substitui a view; nenhum lançamento é alterado.
+Quando o dia de vencimento é anterior ao dia de fechamento, a fatura vence no mês seguinte à competência. A regra vale para o site e a view `faturas_vencendo_hoje`. Publique na ordem: `migration/schema/20261222_01_invoice_due_month.sql`, Worker/Pages e depois GitHub. A migração só substitui a view; nenhum lançamento é alterado.

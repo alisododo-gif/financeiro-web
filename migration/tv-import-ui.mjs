@@ -1,5 +1,5 @@
 export const tvImportUI=String.raw`
-let tvEnabled=false;const tvButton=node('button','Importar / atualizar TV');tvButton.type='button';tvButton.hidden=true;createButton.after(tvButton);
+let tvEnabled=false;const tvButton=node('button','Importar TV');tvButton.type='button';tvButton.className='outlined tv-import';tvButton.hidden=true;moduleActions.append(tvButton);
 fetch('/api/clientes/integracao-tv',{cache:'no-store'}).then(r=>r.ok?r.json():{enabled:false}).then(r=>{tvEnabled=r.enabled===true;tvButton.hidden=table!=='clientes'||!tvEnabled;}).catch(()=>{});
 const tvDialog=node('dialog');tvDialog.className='fp-dialog';tvDialog.setAttribute('aria-label','Importar clientes de TV');formDialog.closest('main').append(tvDialog);
 const tvHeading=node('h2','Importar clientes de TV'),tvHelp=node('p','Importação gratuita por arquivo JSON. Cada ID de origem mantém o mesmo cliente. Nas atualizações, nome, telefone e situação de pagamento que você personalizou são preservados. Não envie senhas ou chaves.'),tvLabel=node('label','Dados dos clientes (JSON)'),tvInput=node('textarea');tvInput.rows=8;tvInput.maxLength=1048576;tvLabel.append(tvInput);
