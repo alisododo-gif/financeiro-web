@@ -1,11 +1,12 @@
 import {html,script,css} from './financeiro.mjs';
+import {versao} from '../ui-gerado.mjs';
 const body=html.slice(html.indexOf('<body>')+6,html.indexOf('</body>'));
 export const panelScript=`(()=>{'use strict';
 const host=document.getElementById('operations-content');
 if(!host||host.shadowRoot)return;
 const operationsRoot=host.attachShadow({mode:'open'});let navigationQueued=false;
 const template=document.createElement('template');
-template.innerHTML=${JSON.stringify('<link rel="stylesheet" href="/static/app.css"><link rel="stylesheet" href="/static/financeiro.css"><link rel="stylesheet" href="/static/premium.css">'+body)};
+template.innerHTML=${JSON.stringify('<link rel="stylesheet" href="/static/app.css?v='+versao+'"><link rel="stylesheet" href="/static/financeiro.css?v='+versao+'"><link rel="stylesheet" href="/static/premium.css?v='+versao+'">'+body)};
 operationsRoot.append(template.content.cloneNode(true));
 operationsRoot.querySelector('#module')?.closest('label')?.setAttribute('hidden','');
 ${script.replaceAll('document.getElementById(id)',"operationsRoot.querySelector('#'+id)").replaceAll('document.querySelectorAll(', 'operationsRoot.querySelectorAll(').replaceAll('new URLSearchParams(location.search)','new URLSearchParams(host.dataset.query)').replace(/\nperform\(load\);\s*$/,'\nperform(async()=>{restoreContext(host.dataset.context);await load();});\n').replace('controls.forEach(b=>b.disabled=false);','controls.forEach(b=>b.disabled=false);if(navigationQueued){navigationQueued=false;queueMicrotask(()=>host.dispatchEvent(new CustomEvent(\'fp:navigate\')));}')}

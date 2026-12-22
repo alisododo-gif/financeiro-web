@@ -21,6 +21,10 @@ export async function buildPagesStatic(outDir=path.join(root,'pages-dist')){
   const key=crypto.createHash('md5').update(buffer).digest('hex');manifest[name]=key;
   assets.push({key,value:buffer.toString('base64'),base64:true,metadata:{contentType:response.headers.get('content-type')||'application/octet-stream'}});
  }
+ // O cadastro público acabou; este arquivo vazio substitui a cópia antiga que ainda ficou guardada na rede.
+ const retired=Buffer.from('// Cadastro público encerrado.\n'),retiredKey=crypto.createHash('md5').update(retired).digest('hex');
+ await fs.writeFile(path.join(outDir,'static/signup.js'),retired);manifest['/static/signup.js']=retiredKey;
+ assets.push({key:retiredKey,value:retired.toString('base64'),base64:true,metadata:{contentType:'text/javascript; charset=utf-8'}});
  const headers=`/static/*
   Cache-Control: public, max-age=0, must-revalidate
   X-Financeiro-Delivery: pages-static

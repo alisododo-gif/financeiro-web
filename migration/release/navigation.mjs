@@ -1,3 +1,4 @@
+import {versao} from '../ui-gerado.mjs';
 import {viewStateScript} from '../view-state.mjs';
 export const navigation=String.raw`
 (()=>{'use strict';
@@ -21,7 +22,7 @@ document.addEventListener('click',event=>{
  panel.dataset.context=JSON.stringify(navigationOwner?readNavigation().contexts[currentNavigation]||{}:{});
  panel.dataset.query='modulo='+module+'&embed=1';
  if(panel.shadowRoot){panel.dispatchEvent(new CustomEvent('fp:navigate'));}
- else if(!document.getElementById('operations-script')){const script=document.createElement('script');script.id='operations-script';script.src='/static/financial-panel.js';document.head.append(script);}
+ else if(!document.getElementById('operations-script')){const script=document.createElement('script');script.id='operations-script';script.src='/static/financial-panel.js?v=${versao}';document.head.append(script);}
  panel.scrollIntoView({behavior:'auto',block:'start'});
 },true);
 })();
