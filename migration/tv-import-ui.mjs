@@ -2,7 +2,7 @@ import {compareTV,tvBookmarklet} from './tv-reader.mjs';
 export const tvImportUI=String.raw`
 const compareTV=${compareTV.toString()};
 const tvBookmarklet=${JSON.stringify(tvBookmarklet)},tvPanelURL='https://painel.newbr.top/#/customers';
-let tvEnabled=false,tvBusy=false,tvRecords=[];
+let tvEnabled=false,tvBusy=false,tvRecords=[],tvDone='';
 const tvButton=node('button','Importar TV');tvButton.type='button';tvButton.className='outlined tv-import';tvButton.hidden=true;moduleActions.append(tvButton);
 const tvDialog=node('dialog');tvDialog.className='fp-dialog';tvDialog.setAttribute('aria-label','Importar clientes de TV');formDialog.closest('main').append(tvDialog);
 const tvBody=node('div'),tvStatus=node('p'),tvActions=node('div'),tvClose=node('button','Fechar'),tvSetup=node('button','Instalar favorito'),tvOpen=node('button','Abrir painel de TV'),tvSave=node('button','Confirmar');
@@ -24,10 +24,12 @@ function tvReview(payload,customers){
  for(const c of result.changes)list.append(node('li',(c.tipo==='novo'?'Novo: ':'')+c.nome+' · '+(c.antes&&c.antes.valor!==c.valor?money(c.antes.valor)+' → ':'')+money(c.valor)+' · vence '+(c.antes&&c.antes.venc!==c.venc?tvDate(c.antes.venc)+' → ':'')+tvDate(c.venc)));
  const news=result.changes.filter(c=>c.tipo==='novo').length;
  tvBody.replaceChildren(node('p',payload.clientes.length+' clientes lidos do painel · '+news+' novos · '+(result.changes.length-news)+' com mudança.'));
+ tvDone='Pronto: '+news+' novos e '+(result.changes.length-news)+' atualizados.';
+ if(result.kept)tvBody.append(node('p',result.kept+(result.kept===1?' cliente ficou':' clientes ficaram')+' com o valor que está no FinanceiroPro, diferente do painel.'));
  if(result.incomplete)tvBody.append(node('p','Atenção: faltaram '+result.incomplete+' clientes. No painel, escolha 100 por página e toque no favorito de novo para trazer todos.'));
  else if(result.unknownTotal)tvBody.append(node('p','Confira se esse é o total de clientes que aparece no painel.'));
  if(result.unread)tvBody.append(node('p',result.unread+(result.unread===1?' ficou':' ficaram')+' de fora por não ter valor ou vencimento, como os testes grátis.'));
- if(result.changes.length)tvBody.append(list,node('p','Nomes, telefones e a situação de pagamento que você ajustou não mudam.'));else tvBody.append(node('p','Valores e vencimentos já estão em dia.'));
+ if(result.changes.length)tvBody.append(list,node('p','Nomes, telefones, valores e a situação de pagamento que você ajustou não mudam.'));else tvBody.append(node('p','Valores e vencimentos já estão em dia.'));
  tvShow('review');tvSave.hidden=!tvRecords.length;if(!tvRecords.length)tvClose.textContent='Fechar';
 }
 async function tvReceive(){
@@ -42,7 +44,7 @@ async function tvReceive(){
 tvButton.onclick=()=>tvReady()?tvOpenPanel():tvInstall();tvOpen.onclick=tvOpenPanel;tvSetup.onclick=tvInstall;tvClose.onclick=()=>{if(!tvBusy)tvDialog.close();};tvDialog.addEventListener('cancel',e=>{if(tvBusy)e.preventDefault();});
 tvSave.onclick=async()=>{if(tvBusy)return;tvBusy=true;tvSave.disabled=tvClose.disabled=true;tvStatus.textContent='Salvando...';
  try{const response=await fetch('/api/clientes/importar-tv',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-financeiro-operacao':'1'},body:JSON.stringify({registros:tvRecords,aplicar:true})}),result=await response.json();if(!response.ok)throw Error(result.erro||'Não foi possível importar.');
-  tvRecords=[];tvSave.hidden=true;tvClose.textContent='Fechar';tvStatus.textContent='Pronto: '+result.novos+' novos e '+result.atualizados+' atualizados.';document.dispatchEvent(new Event('fp:data-changed'));await perform(load);
+  tvRecords=[];tvSave.hidden=true;tvClose.textContent='Fechar';tvStatus.textContent=tvDone;document.dispatchEvent(new Event('fp:data-changed'));await perform(load);
  }catch(e){tvStatus.textContent=e.message;}finally{tvBusy=false;tvSave.disabled=tvClose.disabled=false;}};
 fetch('/api/clientes/integracao-tv',{cache:'no-store'}).then(r=>r.ok?r.json():{enabled:false}).then(r=>{tvEnabled=r.enabled===true;tvButton.hidden=table!=='clientes'||!tvEnabled;return tvReceive();}).catch(()=>{});
 window.addEventListener('hashchange',tvReceive);

@@ -68,4 +68,4 @@ Execução manual solicitada após ativar espelhamento: duas leituras completas 
 
 ## Importar TV com favorito (22/12/2026)
 
-O botão abre o painel; o favorito "Enviar ao FinanceiroPro" (migration/tv-reader.mjs) lê a tabela visível no navegador do proprietário e volta ao site com a lista em #tv=. O site compara com os clientes, mostra as mudanças e só grava após Confirmar. Não lê cookies, senhas ou tokens e não exclui clientes. Validado apenas com painel simulado; falta o teste no painel real.
+O botão abre o painel; o favorito "Enviar ao FinanceiroPro" (migration/tv-reader.mjs) lê a tabela visível no navegador do proprietário e volta ao site com a lista em #tv=. O site compara com os clientes, mostra as mudanças e só grava após Confirmar. Não lê cookies, senhas ou tokens e não exclui clientes. O valor que o usuário altera no FinanceiroPro é preservado: referencia_tv.valor guarda o preço do painel e, quando o valor local difere dele, a importação só atualiza o vencimento (20261222_03). Validado apenas com painel simulado; falta o teste no painel real.

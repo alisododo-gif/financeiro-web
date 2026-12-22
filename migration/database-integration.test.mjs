@@ -11,7 +11,7 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  d.routines=JSON.parse(await fs.readFile(new URL('test-fixtures/baseline-routines.json',root),'utf8')).map(x=>({definition:x.definition}));
  const baseline={format:'FinanceiroProDatabaseBackupV2',version:2,consistent:true,definition:d,tables:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,[]])),counts:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,0]))};
  await restoreApplication(db,baseline);await db.exec('GRANT ALL ON ALL TABLES IN SCHEMA public,financeiropro_operacoes TO service_role;');
- for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql','20261222_02_drop_unused_tables.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
+ for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql','20261222_02_drop_unused_tables.sql','20261222_03_tv_keep_local_price.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
  await db.exec("INSERT INTO public.usuarios(id,usuario,senha,status,is_admin,role) VALUES (1,'synthetic_admin',repeat('a',64),'ativo',true,'admin'),(2,'synthetic_user',repeat('b',64),'ativo',false,'user');INSERT INTO financeiropro_operacoes.access_settings(id,modules,contact) VALUES(true,'{\"contas\":true,\"novo_lancamento\":true,\"movimentacoes\":true,\"clientes\":true,\"cartoes\":true,\"visao_geral\":true,\"vencimentos\":true}','5565999990000');");
  const call=async(owner,key)=>db.query("select public.fp_financeiro_modulo_v1($1,'contas','criar',null,$2::jsonb,null,$3::uuid,'contas') result",[owner,JSON.stringify({nome:'Synthetic '+owner,saldo:0}),key]);
  const keys=Array.from({length:60},()=>crypto.randomUUID());await Promise.all(keys.map((key,i)=>call(i%2+1,key)));
@@ -42,6 +42,15 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  row=(await due('movimentacoes','editar',row.id,{descricao:'Synthetic due 2',valor:60,data:today},row._versao)).registro;assert.equal(row.valor,60);assert.equal(row.conta_id,account);
  row=(await due('vencimentos','editar',row.id,{pago:true},row._versao)).registro;assert.equal(await alerts(),0);
  await due('movimentacoes','excluir',row.id,{},row._versao);assert.equal((await due('vencimentos','listar',null,{periodo:today.slice(0,7)})).registros.length,0);
+ // Importação de TV: o valor alterado pelo usuário não muda; os demais seguem o painel.
+ await target.exec("INSERT INTO financeiropro_operacoes.tv_integration_owner(id,usuario_id) VALUES(true,1) ON CONFLICT DO NOTHING");
+ const tv=async valor=>(await target.query('select public.fp_clientes_tv_v1(1,$1::jsonb,true) r',[JSON.stringify(['t1','t2'].map(id=>({origem_id:id,nome:id,telefone:'',valor,data_vencimento:'2027-01-10',plano:null,situacao_origem:null})))])).rows[0].r;
+ const prices=async()=>(await target.query("select valor::float v from public.clientes where usuario_id=1 order by referencia_tv->>'id'")).rows.map(x=>x.v);
+ assert.equal((await tv(40)).novos,2);assert.equal((await tv(40)).inalterados,2);
+ await target.exec("UPDATE public.clientes SET valor=35 WHERE usuario_id=1 AND referencia_tv->>'id'='t1'");
+ await tv(40);assert.deepEqual(await prices(),[35,40]);await tv(50);assert.deepEqual(await prices(),[35,50]);await tv(35);await tv(60);assert.deepEqual(await prices(),[35,60]);
+ // Sem preço de origem guardado (importados antigos), diferença conta como ajuste do usuário.
+ await target.exec("UPDATE public.clientes SET referencia_tv=referencia_tv-'valor' WHERE usuario_id=1");await tv(70);assert.deepEqual(await prices(),[35,60]);
  // A exclusão de usuário continua apagando só os dados dele.
  const preview=(await target.query("select public.fp_admin_excluir_usuario_v1(1,2,'synthetic_user',true,false,null) r")).rows[0].r;assert.equal(preview.contagens.contas,30);
  assert.equal((await target.query("select public.fp_admin_excluir_usuario_v1(1,2,'synthetic_user',true,true,$1) r",[preview.versao])).rows[0].r.excluido,true);

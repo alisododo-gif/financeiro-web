@@ -37,18 +37,23 @@ export const tvBookmarklet='javascript:'+encodeURIComponent('('+readTVPanel.toSt
 // Compara a lista do painel com os clientes já cadastrados e prepara o envio.
 export function compareTV(payload,customers){
  if(payload?.v!==1||!Array.isArray(payload.clientes)||!payload.clientes.length||payload.clientes.length>2000)throw Error('A lista recebida do painel não é válida. Toque no favorito de novo.');
- const known=new Map(customers.filter(c=>c.referencia_tv?.id).map(c=>[String(c.referencia_tv.id),c])),records=[],changes=[];
+ const known=new Map(customers.filter(c=>c.referencia_tv?.id).map(c=>[String(c.referencia_tv.id),c])),records=[],baseline=[],changes=[];let kept=0;
  for(const item of payload.clientes){
   if(!Array.isArray(item))throw Error('A lista recebida do painel não é válida. Toque no favorito de novo.');
   const [id,nome,valor,venc,situacao]=item,old=known.get(String(id)),ref=old?.referencia_tv;
   const record={origem_id:String(id),nome:String(ref?.usuario||nome),telefone:'',valor,data_vencimento:venc,plano:ref?.plano??null,situacao_origem:situacao||ref?.situacao||null};
   const before=old&&{valor:Number(old.valor),venc:String(old.data_vencimento||'').slice(0,10)};
+  // Mesma regra do banco: valor diferente do último preço do painel foi alterado pelo usuário e não muda.
+  const follows=!old||ref.valor!=null&&Number(ref.valor)===before.valor,price=follows?valor:before.valor;
+  if(price!==valor)kept++;
   if(!old)changes.push({tipo:'novo',nome:record.nome,valor,venc});
-  else if(before.valor!==valor||before.venc!==venc)changes.push({tipo:'mudou',nome:old.nome,valor,venc,antes:before});
+  else if(before.valor!==price||before.venc!==venc)changes.push({tipo:'mudou',nome:old.nome,valor:price,venc,antes:before});
+  else if(ref.valor==null){baseline.push(record);continue;}
   else if((ref.situacao??null)===record.situacao_origem)continue;
   records.push(record);
  }
  const recognized=payload.clientes.filter(i=>known.has(String(i[0]))).length;
  if(known.size>=10&&!recognized)throw Error('A lista do painel não bate com nenhum cliente seu. Nada foi alterado.');
- return {records,changes,recognized,incomplete:payload.total>payload.lidos?payload.total-payload.lidos:0,unread:Math.max(0,payload.lidos-payload.clientes.length),unknownTotal:!payload.total};
+ if(records.length)records.push(...baseline);
+ return {kept,records,changes,recognized,incomplete:payload.total>payload.lidos?payload.total-payload.lidos:0,unread:Math.max(0,payload.lidos-payload.clientes.length),unknownTotal:!payload.total};
 }
