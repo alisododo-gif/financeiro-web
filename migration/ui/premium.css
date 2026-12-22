@@ -2861,3 +2861,255 @@ body {
     overflow-wrap: anywhere;
   }
 }
+
+/* Botões e campos do tamanho do conteúdo, em vez de esticados. */
+.main .module-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  margin-bottom: 14px !important;
+}
+.main .module-head > h1 {
+  margin: 0 !important;
+}
+.main .module-head > p {
+  grid-column: 1/-1;
+  margin: 4px 0 0 !important;
+}
+.main .module-head > .module-actions {
+  grid-row: 1;
+  grid-column: 2;
+  margin: 0;
+  gap: 8px;
+}
+.main .module-head > #notice:empty {
+  display: none;
+}
+.main .module-actions > button {
+  flex: 0 0 auto !important;
+  min-height: 38px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+.main .module-actions > .icon-action {
+  width: 38px !important;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+.main .list-filters {
+  gap: 10px 12px;
+}
+.main .list-filters > label,
+.main .summary-month {
+  gap: 5px;
+}
+.main .list-filters :is(input, select),
+.main .summary-month input,
+.fp-dialog form :is(input, select) {
+  min-height: 40px;
+  height: 40px;
+  padding-block: 6px;
+  font-weight: 500;
+}
+.main .list-filters > button {
+  min-height: 40px;
+}
+.main .list-filters > label:not(.customer-name-filter):not(:has(input)) {
+  flex: 0 1 220px;
+}
+.main .report-actions {
+  gap: 8px;
+  margin: 12px 0;
+}
+.main .report-actions button {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.main :is(.record-actions, .customer-actions, .card-actions),
+.main #rows .financial-compact .record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.main :is(.record-actions, .customer-actions, .card-actions) > :is(button, a),
+.main #rows .financial-compact .record-actions button,
+.main .planning-card > button {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 34px;
+  height: auto;
+  margin: 0;
+  padding: 5px 11px !important;
+  font-size: 12px !important;
+  line-height: 1.3;
+  border-radius: 8px;
+}
+.main .planning-card > button {
+  margin: 8px 6px 0 0;
+}
+.main .planning-card p {
+  margin: 3px 0;
+}
+.main .planning-card h3 {
+  margin: 0 0 6px;
+}
+.fp-dialog form {
+  gap: 12px;
+}
+.fp-dialog form label {
+  gap: 5px;
+}
+.fp-dialog .quick-choices button,
+.fp-dialog .quick-category-options button,
+.fp-dialog .quick-value-actions button {
+  min-height: 38px;
+  padding: 6px 10px;
+}
+.fp-dialog .account-actions button {
+  min-height: 40px;
+  padding: 8px 16px;
+}
+@media (min-width: 761px) {
+  .fp-dialog form:not(.quick-launch) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fp-dialog form:not(.quick-launch) > :not(label) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 760px) {
+  .mobile-toolbar {
+    display: none !important;
+  }
+  .main .module-head > h1,
+  .welcome h1 {
+    font-size: 22px;
+  }
+  .main .list-filters :is(input, select),
+  .main .list-filters > label > :is(input[type="month"], select),
+  .main .summary-month input,
+  .fp-dialog form :is(input, select) {
+    font-size: 16px;
+  }
+  .main :is(.record-actions, .customer-actions, .card-actions) > :is(button, a),
+  .main #rows .financial-compact .record-actions button,
+  .main .planning-card > button {
+    min-height: 38px;
+    padding: 6px 13px !important;
+    font-size: 13px !important;
+  }
+}
+.main .account-card .card-actions > button {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-height: 34px !important;
+}
+.main .invoice-query {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.main .invoice-query > label {
+  margin: 0;
+}
+.main .invoice-query > button,
+.main .invoice-query input {
+  min-height: 40px;
+  height: 40px;
+  margin: 0;
+  padding-block: 6px;
+}
+.main .fp-invoice .planning-card {
+  padding: 14px;
+}
+.main .fp-invoice .account-actions {
+  margin-top: 14px;
+}
+.main .fp-invoice .account-actions button {
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .main .module-head {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 8px;
+  }
+  .main .module-head > .module-actions {
+    display: contents;
+  }
+  .main .module-head .module-actions > button {
+    grid-row: 1;
+  }
+  .main .module-head .module-actions > .icon-action {
+    grid-column: 3;
+  }
+  .main .module-head .module-actions > .icon-action ~ button {
+    grid-row: 3;
+    grid-column: 1/-1;
+    justify-self: start;
+    min-height: 34px;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .main .account-card .card-actions > button {
+    min-height: 38px !important;
+  }
+  .main .fp-invoice .account-actions {
+    flex-direction: row;
+  }
+  .main .fp-invoice .account-actions button {
+    flex: 1;
+    width: auto;
+    min-height: 40px;
+  }
+}
+@media (max-width: 760px) {
+  .main .module-head > h1 {
+    grid-row: 1;
+    grid-column: 1;
+    line-height: 1.2;
+  }
+  .main .module-head .module-actions > button:first-child {
+    grid-column: 2;
+  }
+  .main .module-head > p {
+    grid-row: 2;
+  }
+  .main .planning-card {
+    gap: 6px;
+  }
+  .main .planning-card > button {
+    margin: 6px 0 0;
+    padding-inline: 11px !important;
+  }
+  /* Valores grandes ocupam mais espaço em vez de quebrar no meio. */
+  .main .summary-metrics {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .main .summary-metric {
+    flex: 1 1 90px;
+    min-width: min-content;
+  }
+  .main .summary-metric strong {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+}
+@media (max-width: 360px) {
+  .main .module-head > h1 {
+    font-size: 18px !important;
+    letter-spacing: -0.02em;
+  }
+  .main .module-head .module-actions > button:first-child {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .main .module-head > .module-actions > .icon-action {
+    padding: 0;
+  }
+}
