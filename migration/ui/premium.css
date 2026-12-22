@@ -2744,9 +2744,6 @@ body {
   #admin-content .admin-table td:nth-child(3)::before {
     content: "Telefone";
   }
-  #admin-content .admin-table td:nth-child(4)::before {
-    content: "Mensalidade";
-  }
   #admin-content .admin-table td:nth-child(1) {
     font-size: 18px;
     font-weight: 700;
@@ -3120,4 +3117,12 @@ body {
   .main .module-head > .module-actions > .icon-action {
     padding: 0;
   }
+}
+/* Administração: contagem de ativos e botão de criar lado a lado, sem esticar. */
+#admin-content .admin-kpis {
+  grid-template-columns: minmax(0, 260px);
+}
+#admin-content .admin-columns {
+  display: flex;
+  justify-content: flex-start;
 }

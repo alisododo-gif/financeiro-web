@@ -1,13 +1,50 @@
+import {compareTV,tvBookmarklet} from './tv-reader.mjs';
 export const tvImportUI=String.raw`
-let tvEnabled=false;const tvButton=node('button','Importar TV');tvButton.type='button';tvButton.className='outlined tv-import';tvButton.hidden=true;moduleActions.append(tvButton);
-fetch('/api/clientes/integracao-tv',{cache:'no-store'}).then(r=>r.ok?r.json():{enabled:false}).then(r=>{tvEnabled=r.enabled===true;tvButton.hidden=table!=='clientes'||!tvEnabled;}).catch(()=>{});
+const compareTV=${compareTV.toString()};
+const tvBookmarklet=${JSON.stringify(tvBookmarklet)},tvPanelURL='https://painel.newbr.top/#/customers';
+let tvEnabled=false,tvBusy=false,tvRecords=[];
+const tvButton=node('button','Importar TV');tvButton.type='button';tvButton.className='outlined tv-import';tvButton.hidden=true;moduleActions.append(tvButton);
 const tvDialog=node('dialog');tvDialog.className='fp-dialog';tvDialog.setAttribute('aria-label','Importar clientes de TV');formDialog.closest('main').append(tvDialog);
-const tvHeading=node('h2','Importar clientes de TV'),tvHelp=node('p','Importação gratuita por arquivo JSON. Cada ID de origem mantém o mesmo cliente. Nas atualizações, nome, telefone e situação de pagamento que você personalizou são preservados. Não envie senhas ou chaves.'),tvLabel=node('label','Dados dos clientes (JSON)'),tvInput=node('textarea');tvInput.rows=8;tvInput.maxLength=1048576;tvLabel.append(tvInput);
-const tvFileLabel=node('label','Ou selecione um arquivo JSON'),tvFile=node('input');tvFile.type='file';tvFile.accept='.json,application/json';tvFileLabel.append(tvFile);
-const tvStatus=node('p');tvStatus.setAttribute('role','status');const tvActions=node('div');tvActions.className='account-actions';const tvClose=node('button','Cancelar'),tvPreview=node('button','Conferir importação'),tvSave=node('button','Confirmar importação');for(const b of [tvClose,tvPreview,tvSave])b.type='button';tvSave.hidden=true;tvActions.append(tvClose,tvPreview,tvSave);tvDialog.append(tvHeading,tvHelp,tvFileLabel,tvLabel,tvStatus,tvActions);let tvChecked=null,tvBusy=false;
-tvButton.onclick=()=>{tvChecked=null;tvInput.value='';tvFile.value='';tvSave.hidden=true;tvStatus.textContent='';tvDialog.showModal();};tvClose.onclick=()=>{if(!tvBusy)tvDialog.close();};tvDialog.addEventListener('cancel',e=>{if(tvBusy)e.preventDefault();});tvInput.oninput=()=>{tvChecked=null;tvSave.hidden=true;};tvFile.onchange=async()=>{const file=tvFile.files[0];if(!file)return;if(file.size>1048576){tvStatus.textContent='Arquivo muito grande.';return;}tvInput.value=await file.text();tvChecked=null;tvSave.hidden=true;};
-async function tvRequest(aplicar){if(tvBusy)return;tvBusy=true;tvPreview.disabled=tvSave.disabled=tvClose.disabled=true;try{const registros=JSON.parse(tvInput.value);if(aplicar&&JSON.stringify(registros)!==tvChecked)throw Error('Confira os dados novamente antes de importar.');const response=await fetch('/api/clientes/importar-tv',{method:'POST',credentials:'same-origin',headers:{origin:location.origin,'content-type':'application/json','x-financeiro-operacao':'1'},body:JSON.stringify({registros,aplicar})});const result=await response.json();if(!response.ok)throw Error(result.erro||'Não foi possível importar.');tvStatus.textContent=result.total+' clientes · '+result.novos+' novos · '+result.atualizados+' atualizações · '+(result.inalterados||0)+' sem mudança. '+(aplicar?'Importação concluída.':'Confira e confirme para salvar.');if(aplicar){tvSave.hidden=true;tvChecked=null;document.dispatchEvent(new Event('fp:data-changed'));await perform(load);}else{tvChecked=JSON.stringify(registros);tvSave.hidden=false;}}catch(e){tvStatus.textContent=e instanceof SyntaxError?'JSON inválido. Confira o arquivo.':e.message;}finally{tvBusy=false;tvPreview.disabled=tvSave.disabled=tvClose.disabled=false;}}
-tvPreview.onclick=()=>tvRequest(false);tvSave.onclick=()=>tvRequest(true);
-document.addEventListener('fp:session-reset',()=>{tvEnabled=false;tvButton.hidden=true;tvChecked=null;tvInput.value='';});
+const tvBody=node('div'),tvStatus=node('p'),tvActions=node('div'),tvClose=node('button','Fechar'),tvSetup=node('button','Instalar favorito'),tvOpen=node('button','Abrir painel de TV'),tvSave=node('button','Confirmar');
+tvStatus.setAttribute('role','status');tvActions.className='account-actions';for(const b of [tvClose,tvSetup,tvOpen,tvSave])b.type='button';tvClose.className=tvSetup.className='outlined';tvActions.append(tvClose,tvSetup,tvOpen,tvSave);tvDialog.append(node('h2','Importar clientes de TV'),tvBody,tvStatus,tvActions);
+const tvReady=()=>{try{return localStorage.getItem('fp-tv-favorito')==='1';}catch{return false;}};
+const tvDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value.split('-').reverse().join('/'):'sem data';
+function tvShow(mode){tvStatus.textContent='';tvSetup.hidden=mode!=='go';tvOpen.hidden=mode==='review';tvSave.hidden=mode!=='review';tvClose.textContent=mode==='review'?'Cancelar':'Fechar';if(!tvDialog.open)tvDialog.showModal();}
+function tvGuide(){tvBody.replaceChildren(node('p','O painel abriu em outra aba. Nela, toque no favorito "Enviar ao FinanceiroPro". A lista volta para cá e você confirma antes de salvar.'));tvShow('go');}
+function tvInstall(){
+ const link=node('a','Enviar ao FinanceiroPro'),copy=node('button','Copiar favorito'),pc=node('ol'),phone=node('ol');link.href=tvBookmarklet;link.className='tv-bookmark';link.addEventListener('click',e=>{e.preventDefault();tvStatus.textContent='Não toque aqui: arraste este botão para a barra de favoritos.';});
+ copy.type='button';copy.className='outlined';copy.onclick=async()=>{try{await navigator.clipboard.writeText(tvBookmarklet);tvStatus.textContent='Favorito copiado. Siga os passos do iPhone.';}catch{tvStatus.textContent='Não foi possível copiar neste navegador. Abra pelo Safari.';}};
+ for(const t of ['Mostre a barra de favoritos: Ctrl + Shift + B.','Arraste o botão abaixo para essa barra.'])pc.append(node('li',t));
+ for(const t of ['Abra este site pelo Safari, não pelo ícone da tela inicial.','Toque em Copiar favorito.','Adicione qualquer página aos Favoritos do Safari.','Edite esse favorito: dê o nome Enviar ao FinanceiroPro e cole o que foi copiado no lugar do endereço.'])phone.append(node('li',t));
+ tvBody.replaceChildren(node('p','Só na primeira vez, instale o favorito que lê a lista do painel.'),node('h3','No computador'),pc,link,node('h3','No iPhone'),phone,copy);tvShow('install');
+}
+function tvOpenPanel(){window.open(tvPanelURL,'_blank','noopener');tvGuide();}
+function tvReview(payload,customers){
+ const result=compareTV(payload,customers),list=node('ul');list.className='tv-changes';tvRecords=result.records;
+ for(const c of result.changes)list.append(node('li',(c.tipo==='novo'?'Novo: ':'')+c.nome+' · '+(c.antes&&c.antes.valor!==c.valor?money(c.antes.valor)+' → ':'')+money(c.valor)+' · vence '+(c.antes&&c.antes.venc!==c.venc?tvDate(c.antes.venc)+' → ':'')+tvDate(c.venc)));
+ const news=result.changes.filter(c=>c.tipo==='novo').length;
+ tvBody.replaceChildren(node('p',payload.clientes.length+' clientes lidos do painel · '+news+' novos · '+(result.changes.length-news)+' com mudança.'));
+ if(result.incomplete)tvBody.append(node('p','Atenção: faltaram '+result.incomplete+' clientes. No painel, escolha 100 por página e toque no favorito de novo para trazer todos.'));
+ else if(result.unknownTotal)tvBody.append(node('p','Confira se esse é o total de clientes que aparece no painel.'));
+ if(result.unread)tvBody.append(node('p',result.unread+(result.unread===1?' ficou':' ficaram')+' de fora por não ter valor ou vencimento, como os testes grátis.'));
+ if(result.changes.length)tvBody.append(list,node('p','Nomes, telefones e a situação de pagamento que você ajustou não mudam.'));else tvBody.append(node('p','Valores e vencimentos já estão em dia.'));
+ tvShow('review');tvSave.hidden=!tvRecords.length;if(!tvRecords.length)tvClose.textContent='Fechar';
+}
+async function tvReceive(){
+ if(!tvEnabled||!/^#tv=/.test(location.hash))return;const raw=location.hash.slice(4);history.replaceState(null,'',location.pathname+location.search);
+ try{localStorage.setItem('fp-tv-favorito','1');}catch{}
+ try{let payload;try{payload=JSON.parse(decodeURIComponent(raw));}catch{throw Error('A lista chegou incompleta. Toque no favorito de novo.');}
+  if(table!=='clientes')document.getElementById('clients-view-btn')?.click();
+  const response=await fetch('/api/financeiro/operacao',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-financeiro-operacao':'1'},body:JSON.stringify({tabela:'clientes',acao:'listar',dados:{},modulo:'clientes'})}),data=await response.json();if(!response.ok)throw Error(data.erro||'Não foi possível consultar seus clientes.');
+  tvReview(payload,data.registros);
+ }catch(e){tvBody.replaceChildren();tvShow('go');tvStatus.textContent=e.message;}
+}
+tvButton.onclick=()=>tvReady()?tvOpenPanel():tvInstall();tvOpen.onclick=tvOpenPanel;tvSetup.onclick=tvInstall;tvClose.onclick=()=>{if(!tvBusy)tvDialog.close();};tvDialog.addEventListener('cancel',e=>{if(tvBusy)e.preventDefault();});
+tvSave.onclick=async()=>{if(tvBusy)return;tvBusy=true;tvSave.disabled=tvClose.disabled=true;tvStatus.textContent='Salvando...';
+ try{const response=await fetch('/api/clientes/importar-tv',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-financeiro-operacao':'1'},body:JSON.stringify({registros:tvRecords,aplicar:true})}),result=await response.json();if(!response.ok)throw Error(result.erro||'Não foi possível importar.');
+  tvRecords=[];tvSave.hidden=true;tvClose.textContent='Fechar';tvStatus.textContent='Pronto: '+result.novos+' novos e '+result.atualizados+' atualizados.';document.dispatchEvent(new Event('fp:data-changed'));await perform(load);
+ }catch(e){tvStatus.textContent=e.message;}finally{tvBusy=false;tvSave.disabled=tvClose.disabled=false;}};
+fetch('/api/clientes/integracao-tv',{cache:'no-store'}).then(r=>r.ok?r.json():{enabled:false}).then(r=>{tvEnabled=r.enabled===true;tvButton.hidden=table!=='clientes'||!tvEnabled;return tvReceive();}).catch(()=>{});
+window.addEventListener('hashchange',tvReceive);
+document.addEventListener('fp:session-reset',()=>{tvEnabled=false;tvButton.hidden=true;tvRecords=[];});
 `;
-

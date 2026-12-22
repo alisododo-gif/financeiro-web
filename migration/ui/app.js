@@ -42,7 +42,6 @@ function bind(){
  $('admin-search').addEventListener('input',renderAdminUsers);
  $('admin-create-form').addEventListener('submit',createAdminUser);
  $('admin-tbody').addEventListener('click',adminTableAction);
- $('admin-pending').addEventListener('click',adminPendingAction);
 }
 
 // Administração: a API valida a sessão e o perfil; nada é lido direto do banco pelo navegador.
@@ -58,14 +57,10 @@ async function loadAdmin(){
  try{
   const payload=await api('admin/usuarios');
   adminUsers=Array.isArray(payload.usuarios)?payload.usuarios:[];
-  $('admin-total').textContent=String(payload.resumo?.total??0);
-  $('admin-ativos').textContent=String(payload.resumo?.ativos??0);
-  $('admin-pendentes').textContent=String(payload.resumo?.pendentes??0);
-  $('admin-mrr').textContent=brl(payload.resumo?.mrr??0);
-  renderAdminUsers();renderPendingAdmin();
+  $('admin-ativos').textContent=String(createdUsers().filter(u=>u.status==='ativo').length);
+  renderAdminUsers();
  }catch(err){adminUsers=[];adminMessage(err.message);
   $('admin-tbody').replaceChildren(el('tr',''));$('admin-tbody').firstChild.append(el('td','',err.message));
-  $('admin-pending').replaceChildren(el('p','muted','Usuários ainda não disponíveis.'));
  }
 }
 function adminActionButton(text,action,user,extra=''){
@@ -73,30 +68,20 @@ function adminActionButton(text,action,user,extra=''){
  b.type='button';b.dataset.action=action;b.dataset.userId=String(user.id);
  return b;
 }
-function renderPendingAdmin(){
- const pending=adminUsers.filter(u=>u.status==='pendente'&&u.is_admin!==true&&u.role!=='admin');
- const root=$('admin-pending');root.replaceChildren();
- if(!pending.length){root.append(el('p','muted','Nenhum cliente aguardando liberação.'));return;}
- for(const user of pending){
-  const card=el('div','admin-pending-user');card.append(el('b','',user.usuario));
-  card.append(el('small','',`Mensalidade: ${brl(user.valor_mensalidade)} · Telefone: ${user.telefone||'—'}`));
-  const acts=el('div','admin-actions');acts.style.marginTop='12px';
-  acts.append(adminActionButton('✅ Ativar','ativar',user),adminActionButton('✏️ Mensalidade','mensalidade',user,'light'));
-  card.append(acts);root.append(card);
- }
-}
+// Só quem foi criado pelo administrador; o próprio administrador não entra na lista nem na contagem.
+function createdUsers(){return adminUsers.filter(u=>u.is_admin!==true&&u.role!=='admin');}
 function renderAdminUsers(){
  const filter=$('admin-search').value.trim().toLocaleLowerCase('pt-BR');
  const root=$('admin-tbody');root.replaceChildren();
- const found=adminUsers.filter(u=>u.is_admin!==true&&u.role!=='admin'&&String(u.usuario).toLocaleLowerCase('pt-BR').includes(filter));
- if(!found.length){const row=el('tr','');const cell=el('td','','Nenhum cliente encontrado.');cell.colSpan=5;row.append(cell);root.append(row);return;}
+ const found=createdUsers().filter(u=>String(u.usuario).toLocaleLowerCase('pt-BR').includes(filter));
+ if(!found.length){const row=el('tr','');const cell=el('td','','Nenhum usuário criado ainda.');cell.colSpan=4;row.append(cell);root.append(row);return;}
  for(const user of found){
   const row=el('tr','admin-row');row.append(el('td','',user.usuario));
   const statusCell=el('td',''),badge=el('span','admin-badge '+user.status,adminStatus(user.status));statusCell.append(badge);row.append(statusCell);
-  row.append(el('td','',user.telefone||'—'),el('td','admin-monetary',brl(user.valor_mensalidade)));
+  row.append(el('td','',user.telefone||'—'));
   const cell=el('td',''),actions=el('div','admin-actions');
   actions.append(adminActionButton(user.status==='ativo'?'🚫 Suspender':'✅ Ativar',user.status==='ativo'?'suspender':'ativar',user));
-  actions.append(adminActionButton('💵 Mensalidade','mensalidade',user,'light'),adminActionButton('📞 Telefone','telefone',user,'light'));
+  actions.append(adminActionButton('📞 Telefone','telefone',user,'light'));
   actions.append(adminActionButton('🗑 Excluir','excluir',user,'danger'));
   cell.append(actions);row.append(cell);root.append(row);
  }
@@ -108,15 +93,13 @@ async function createAdminUser(event){
  event.preventDefault();if(!isAdmin)return;
  const btn=event.currentTarget.querySelector('button[type=submit]');
  const username=$('new-usuario').value.trim(),pass=$('new-senha').value;
- const mensalidade=Number($('new-mensalidade').value);
  if(pass.length<8){adminMessage('A senha inicial deve ter pelo menos 8 caracteres.');return;}
- const data={usuario:username,senha:pass,telefone:$('new-telefone').value.trim(),valor_mensalidade:mensalidade,status:$('new-status').value};
+ const data={usuario:username,senha:pass,telefone:$('new-telefone').value.trim(),valor_mensalidade:0,status:'ativo'};
  btn.disabled=true;
  try{await adminWrite('admin/usuarios','POST',data);$('admin-create-form').reset();$('new-senha').value='';$('admin-create-form').closest('dialog')?.close();
-  await loadAdmin();adminMessage('Cliente criado. As permissões e a situação foram registradas.',true);
+  await loadAdmin();adminMessage('Usuário criado e ativo.',true);
  }catch(err){adminMessage(err.message)}finally{btn.disabled=false}
 }
-async function adminPendingAction(event){return adminActionFromClick(event)}
 async function adminTableAction(event){return adminActionFromClick(event)}
 async function adminActionFromClick(event){
  const btn=event.target.closest('button[data-action]');if(!btn||!isAdmin)return;
@@ -126,11 +109,6 @@ async function adminActionFromClick(event){
  if(action==='ativar'||action==='suspender'){
   payload={status:action==='ativar'?'ativo':'inativo'};
   if(!await window.fpDialog(`${action==='ativar'?'Ativar':'Suspender'} o acesso de ${name}?`))return;
- }else if(action==='mensalidade'){
-  const result=await window.fpPrompt(`Nova mensalidade de ${name} (R$):`,String(Number(user.valor_mensalidade||0).toFixed(2)));
-  if(result===null)return;const val=Number(result.replace(',','.'));
-  if(!Number.isFinite(val)||val<0||val>1000000){adminMessage('Mensalidade inválida.');return;}
-  payload={valor_mensalidade:Math.round(val*100)/100};
  }else if(action==='telefone'){
   const phone=await window.fpPrompt(`Telefone atualizado de ${name}:`,user.telefone||'');if(phone===null)return;
   payload={telefone:phone.trim()};

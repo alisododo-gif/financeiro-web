@@ -65,3 +65,7 @@ Prévia: 43 existentes, nenhum novo. Diferenças: 3 valores, 2 vencimentos e nor
 - Em 18/10/2026 a prévia com os 44 IDs completos identificou zero exclusões pendentes. O banco não possuía chaves estrangeiras apontando para public.clientes nesta verificação.
 
 Execução manual solicitada após ativar espelhamento: duas leituras completas da origem, sem filtros, 44 IDs únicos idênticos (43 com valor e 1 teste gratuito). Prévia exclusiva proprietário 1: novos=0, atualizados=0, inalterados=43, exclusões=0. Nenhuma escrita necessária; não foram criados ou excluídos clientes fictícios para forçar teste de exclusão.
+
+## Importar TV com favorito (22/12/2026)
+
+O botão abre o painel; o favorito "Enviar ao FinanceiroPro" (migration/tv-reader.mjs) lê a tabela visível no navegador do proprietário e volta ao site com a lista em #tv=. O site compara com os clientes, mostra as mudanças e só grava após Confirmar. Não lê cookies, senhas ou tokens e não exclui clientes. Validado apenas com painel simulado; falta o teste no painel real.

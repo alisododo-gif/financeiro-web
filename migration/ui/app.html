@@ -14,7 +14,6 @@
   <main>
     <section id="login-panel" class="login-card">
       <div class="login-logo"><img src="/static/financeiropro-logo.webp" alt="FinanceiroPro Web" width="244" height="154"></div>
-      
       <p>Entre com seu usuário e senha para acompanhar seus clientes e vencimentos.</p>
       <form id="login-form">
         <label>Usuário<input name="usuario" id="usuario" type="text" autocomplete="username" required maxlength="80" autofocus></label>
@@ -29,28 +28,22 @@
       <div class="view-nav"><button type="button" id="due-view-btn">Vencimentos</button><button type="button" id="admin-view-btn" class="hidden">Administração</button></div>
       <p class="notice hidden" id="app-error" role="alert" hidden></p>
       <section id="admin-content" class="hidden" aria-label="Painel administrativo">
-        <div class="admin-header"><div><h2>👑 Administração de Usuários</h2><p>Controle de acesso, liberações, mensalidades e clientes cadastrados.</p></div><button id="admin-refresh" type="button" class="outlined">🔄 Atualizar</button></div>
+        <div class="admin-header"><div><h2>Usuários do sistema</h2><p>Crie o acesso de quem você quiser e acompanhe quem está ativo.</p></div><button id="admin-refresh" type="button" class="outlined">Atualizar</button></div>
         <p class="notice hidden" id="admin-error" role="alert"></p>
         <p class="success-note hidden" id="admin-success" role="status"></p>
         <div class="admin-kpis">
-          <article class="kpi"><div class="kpi-title">👥 Total de clientes</div><strong id="admin-total">—</strong></article>
-          <article class="kpi"><div class="kpi-title">🟢 Usuários ativos</div><strong id="admin-ativos">—</strong></article>
-          <article class="kpi"><div class="kpi-title">⏳ Aguardando liberação</div><strong id="admin-pendentes">—</strong></article>
-          <article class="kpi"><div class="kpi-title">💵 Mensalidades ativas (estimativa)</div><strong id="admin-mrr">—</strong></article>
+          <article class="kpi"><div class="kpi-title">Usuários ativos</div><strong id="admin-ativos">—</strong></article>
         </div>
         <div class="admin-columns">
-          <article class="card"><h3>⏳ Cadastros pendentes</h3><p class="muted">Libere ou suspenda o acesso, definindo a mensalidade de cada cliente.</p><div id="admin-pending" class="admin-users">Consultando...</div></article>
-          <article class="card"><h3>➕ Cadastrar novo cliente</h3><form id="admin-create-form" class="admin-form">
+          <article class="card"><h3>Novo usuário</h3><form id="admin-create-form" class="admin-form">
             <label>Usuário<input name="usuario" id="new-usuario" minlength="3" maxlength="80" autocomplete="off" required></label>
             <label>Senha inicial<input name="senha" id="new-senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
             <label>Telefone (com DDD)<input name="telefone" id="new-telefone" maxlength="25" inputmode="tel" placeholder="(65) 99999-9999"></label>
-            <label>Mensalidade (R$)<input name="valor_mensalidade" id="new-mensalidade" type="number" min="0" max="1000000" step="0.01" value="49.90" required></label>
-            <label>Estado inicial<select name="status" id="new-status"><option value="pendente">Pendente (aguarda liberação)</option><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></label>
             <button type="submit" class="primary-btn">Criar usuário</button>
           </form></article>
         </div>
-        <article class="card"><div class="heading"><h3>👥 Gerenciar clientes</h3><label class="admin-search">Buscar usuário<input id="admin-search" type="search" placeholder="Filtrar clientes"></label></div>
-          <div class="table-area"><table class="admin-table"><thead><tr><th>Usuário</th><th>Situação</th><th>Telefone</th><th>Mensalidade</th><th>Ações</th></tr></thead><tbody id="admin-tbody"><tr><td colspan="5">Consultando...</td></tr></tbody></table></div>
+        <article class="card"><div class="heading"><h3>Usuários</h3><label class="admin-search">Buscar usuário<input id="admin-search" type="search" placeholder="Digite o usuário"></label></div>
+          <div class="table-area"><table class="admin-table"><thead><tr><th>Usuário</th><th>Situação</th><th>Telefone</th><th>Ações</th></tr></thead><tbody id="admin-tbody"><tr><td colspan="4">Consultando...</td></tr></tbody></table></div>
           <p class="help">Suspender mantém os dados. Excluir exige o nome do usuário e uma confirmação final para apagar o cadastro e todos os dados vinculados.</p>
         </article>
         <article class="card backup-card" id="backup-card">
