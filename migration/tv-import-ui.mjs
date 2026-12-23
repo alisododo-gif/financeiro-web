@@ -2,7 +2,7 @@ import {compareTV,tvBookmarklet} from './tv-reader.mjs';
 export const tvImportUI=String.raw`
 const compareTV=${compareTV.toString()};
 const tvBookmarklet=${JSON.stringify(tvBookmarklet)},tvPanelURL='https://painel.newbr.top/#/customers';
-let tvEnabled=false,tvBusy=false,tvRecords=[],tvDone='';
+let tvEnabled=false,tvBusy=false,tvRecords=[],tvRemoved=[],tvDone='';
 const tvButton=node('button','Importar TV');tvButton.type='button';tvButton.className='outlined tv-import';tvButton.hidden=true;moduleActions.append(tvButton);
 const tvDialog=node('dialog');tvDialog.className='fp-dialog';tvDialog.setAttribute('aria-label','Importar clientes de TV');formDialog.closest('main').append(tvDialog);
 const tvBody=node('div'),tvStatus=node('p'),tvActions=node('div'),tvClose=node('button','Fechar'),tvSetup=node('button','Instalar favorito'),tvOpen=node('button','Abrir painel de TV'),tvSave=node('button','Confirmar');
@@ -20,17 +20,20 @@ function tvInstall(){
 }
 function tvOpenPanel(){window.open(tvPanelURL,'_blank','noopener');tvGuide();}
 function tvReview(payload,customers){
- const result=compareTV(payload,customers),list=node('ul');list.className='tv-changes';tvRecords=result.records;
+ const result=compareTV(payload,customers),list=node('ul');list.className='tv-changes';tvRecords=result.records;tvRemoved=result.removed.map(c=>c.id);const gone=result.removed.length;
+ for(const c of result.removed){const item=node('li','Excluir: '+c.nome+' · '+money(c.valor)+' · vence '+tvDate(c.venc));item.className='tv-remove';list.append(item);}
  for(const c of result.changes)list.append(node('li',(c.tipo==='novo'?'Novo: ':'')+c.nome+' · '+(c.antes&&c.antes.valor!==c.valor?money(c.antes.valor)+' → ':'')+money(c.valor)+' · vence '+(c.antes&&c.antes.venc!==c.venc?tvDate(c.antes.venc)+' → ':'')+tvDate(c.venc)));
  const news=result.changes.filter(c=>c.tipo==='novo').length;
- tvBody.replaceChildren(node('p',payload.clientes.length+' clientes lidos do painel · '+news+' novos · '+(result.changes.length-news)+' com mudança.'));
- tvDone='Pronto: '+news+' novos e '+(result.changes.length-news)+' atualizados.';
+ tvBody.replaceChildren(node('p',payload.clientes.length+' clientes lidos do painel · '+news+' novos · '+(result.changes.length-news)+' com mudança'+(gone?' · '+gone+' para excluir':'')+'.'));
+ if(gone)tvBody.append(node('p',(gone===1?'1 cliente não está':gone+' clientes não estão')+' mais no painel e '+(gone===1?'será excluído':'serão excluídos')+' do FinanceiroPro ao confirmar.'));
+ tvDone='Pronto: '+news+' novos e '+(result.changes.length-news)+' atualizados'+(gone?' · '+gone+(gone===1?' excluído':' excluídos'):'')+'.';
+ const why={favorito:'Para excluir quem saiu do painel, atualize o favorito uma vez: toque em Importar TV, Instalar favorito, e troque o antigo pelo novo.',filtro:'Há uma busca preenchida no painel. Limpe a busca e toque no favorito de novo para excluir quem saiu.',muitos:result.missing+' clientes seus não vieram do painel, mais da metade. Por segurança nenhum será excluído. Confira se o painel está sem filtros.'}[result.blocked];if(why)tvBody.append(node('p',why));
  if(result.kept)tvBody.append(node('p',result.kept+(result.kept===1?' cliente ficou':' clientes ficaram')+' com o valor que está no FinanceiroPro, diferente do painel.'));
  if(result.incomplete)tvBody.append(node('p','Atenção: faltaram '+result.incomplete+' clientes. No painel, escolha 100 por página e toque no favorito de novo para trazer todos.'));
  else if(result.unknownTotal)tvBody.append(node('p','Confira se esse é o total de clientes que aparece no painel.'));
  if(result.unread)tvBody.append(node('p',result.unread+(result.unread===1?' ficou':' ficaram')+' de fora por não ter valor ou vencimento, como os testes grátis.'));
- if(result.changes.length)tvBody.append(list,node('p','Nomes, telefones, valores e a situação de pagamento que você ajustou não mudam.'));else tvBody.append(node('p','Valores e vencimentos já estão em dia.'));
- tvShow('review');tvSave.hidden=!tvRecords.length;if(!tvRecords.length)tvClose.textContent='Fechar';
+ if(result.changes.length||gone)tvBody.append(list,node('p','Nomes, telefones, valores e a situação de pagamento que você ajustou não mudam.'));else tvBody.append(node('p','Valores e vencimentos já estão em dia.'));
+ tvShow('review');const idle=!tvRecords.length&&!gone;tvSave.hidden=idle;tvSave.textContent=gone?'Confirmar e excluir':'Confirmar';if(idle)tvClose.textContent='Fechar';
 }
 async function tvReceive(){
  if(!tvEnabled||!/^#tv=/.test(location.hash))return;const raw=location.hash.slice(4);history.replaceState(null,'',location.pathname+location.search);
@@ -43,10 +46,10 @@ async function tvReceive(){
 }
 tvButton.onclick=()=>tvReady()?tvOpenPanel():tvInstall();tvOpen.onclick=tvOpenPanel;tvSetup.onclick=tvInstall;tvClose.onclick=()=>{if(!tvBusy)tvDialog.close();};tvDialog.addEventListener('cancel',e=>{if(tvBusy)e.preventDefault();});
 tvSave.onclick=async()=>{if(tvBusy)return;tvBusy=true;tvSave.disabled=tvClose.disabled=true;tvStatus.textContent='Salvando...';
- try{const response=await fetch('/api/clientes/importar-tv',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-financeiro-operacao':'1'},body:JSON.stringify({registros:tvRecords,aplicar:true})}),result=await response.json();if(!response.ok)throw Error(result.erro||'Não foi possível importar.');
-  tvRecords=[];tvSave.hidden=true;tvClose.textContent='Fechar';tvStatus.textContent=tvDone;document.dispatchEvent(new Event('fp:data-changed'));await perform(load);
+ try{const response=await fetch('/api/clientes/importar-tv',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-financeiro-operacao':'1'},body:JSON.stringify({registros:tvRecords,excluir:tvRemoved,aplicar:true})}),result=await response.json();if(!response.ok)throw Error(result.erro||'Não foi possível importar.');
+  tvRecords=[];tvRemoved=[];tvSave.hidden=true;tvClose.textContent='Fechar';tvStatus.textContent=tvDone;document.dispatchEvent(new Event('fp:data-changed'));await perform(load);
  }catch(e){tvStatus.textContent=e.message;}finally{tvBusy=false;tvSave.disabled=tvClose.disabled=false;}};
 fetch('/api/clientes/integracao-tv',{cache:'no-store'}).then(r=>r.ok?r.json():{enabled:false}).then(r=>{tvEnabled=r.enabled===true;tvButton.hidden=table!=='clientes'||!tvEnabled;return tvReceive();}).catch(()=>{});
 window.addEventListener('hashchange',tvReceive);
-document.addEventListener('fp:session-reset',()=>{tvEnabled=false;tvButton.hidden=true;tvRecords=[];});
+document.addEventListener('fp:session-reset',()=>{tvEnabled=false;tvButton.hidden=true;tvRecords=[];tvRemoved=[];});
 `;

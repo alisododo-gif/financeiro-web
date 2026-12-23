@@ -1,6 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';
 import {compareTV,tvBookmarklet} from './tv-reader.mjs';import {panelScript} from './release/panel.mjs';import {validateTVImport} from './tv-import.mjs';
 const known=(id,valor,venc,extra={},painel)=>({id:1,nome:'Nome local',telefone:'65999990000',valor,data_vencimento:venc,referencia_tv:{id,usuario:'user'+id,plano:'Mensal',situacao:'Ativo',origem:'painel.newbr.top',...(painel?{valor:painel}:{})},...extra});
+test('exclui só quem saiu do painel e só com leitura completa',()=>{
+ const mine=['a','b','c','d'].map(id=>known(id,30,'2027-01-10',{},30)).concat({id:9,nome:'Manual',valor:1,data_vencimento:'2027-01-10',referencia_tv:null}),row=id=>[id,'x',30,'2027-01-10','Ativo'],full={v:1,total:3,lidos:3,filtro:false,fora:['c'],clientes:[row('a'),row('b')]};
+ const r=compareTV(full,mine);assert.deepEqual(r.removed.map(c=>c.id),['d']);assert.equal(r.records.length,0);validateTVImport({registros:[],excluir:['d'],aplicar:true});
+ for(const [extra,why]of [[{total:4},'incompleta'],[{total:0},'incompleta'],[{fora:undefined,lidos:2,total:2},'favorito'],[{filtro:true},'filtro']]){const x=compareTV({...full,...extra},mine);assert.equal(x.blocked,why);assert.deepEqual(x.removed,[]);}
+ const many=Array.from({length:12},(_,i)=>known('k'+i,30,'2027-01-10',{},30));assert.equal(compareTV({v:1,total:1,lidos:1,filtro:false,fora:[],clientes:[row('k1')]},many).blocked,'muitos');
+ for(const bad of [{registros:[],excluir:[],aplicar:true},{registros:[],excluir:['x y'],aplicar:true},{registros:[],excluir:'d',aplicar:true}])assert.throws(()=>validateTVImport(bad));});
 const payload=(clientes,total=clientes.length)=>({v:1,total,lidos:clientes.length,clientes});
 test('favorito é código válido e não é alterado ao montar o painel',()=>{const code=decodeURIComponent(tvBookmarklet.slice(11));new vm.Script(code);assert.ok(panelScript.includes(JSON.stringify(tvBookmarklet)));assert.doesNotMatch(code,/cookie|localStorage|sessionStorage|password/i);new vm.Script(panelScript);});
 test('compara, preserva dados locais e só envia o que mudou',()=>{

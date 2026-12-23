@@ -28,9 +28,10 @@ export async function readTVPanel(){
    const first=links()[0]?.getAttribute('href');next.click();let changed=false;for(let i=0;i<30&&!changed;i++){await wait(250);const now=links()[0]?.getAttribute('href');changed=!!now&&now!==first;}
    if(!changed)break;await wait(250);read();
   }
-  const expected=total();
+  // Uma busca preenchida esconde clientes: avisa o site para não tratar os escondidos como excluídos.
+  const expected=total(),filtro=[...d.querySelectorAll('input')].some(e=>/^(text|search)$/.test(e.type)&&!e.readOnly&&e.value.trim()&&e.offsetParent&&!footer()?.contains(e));
   if(!found.size){alert('Encontrei os clientes, mas não consegui ler valor e vencimento. Avise quem cuida do sistema.');return;}
-  location.href=app+'#tv='+encodeURIComponent(JSON.stringify({v:1,total:expected,lidos:ids.size,clientes:[...found.values()]}));
+  location.href=app+'#tv='+encodeURIComponent(JSON.stringify({v:1,total:expected,lidos:ids.size,filtro,fora:[...ids].filter(id=>!found.has(id)),clientes:[...found.values()]}));
  }catch(error){alert('Não foi possível ler a lista: '+error.message);}
 }
 export const tvBookmarklet='javascript:'+encodeURIComponent('('+readTVPanel.toString()+')()');
@@ -55,5 +56,9 @@ export function compareTV(payload,customers){
  const recognized=payload.clientes.filter(i=>known.has(String(i[0]))).length;
  if(known.size>=10&&!recognized)throw Error('A lista do painel não bate com nenhum cliente seu. Nada foi alterado.');
  if(records.length)records.push(...baseline);
- return {kept,records,changes,recognized,incomplete:payload.total>payload.lidos?payload.total-payload.lidos:0,unread:Math.max(0,payload.lidos-payload.clientes.length),unknownTotal:!payload.total};
+ // Só trata como excluído no painel quando a lista chegou inteira, sem busca, e com o favorito que informa todos os IDs.
+ const present=new Set(payload.clientes.map(i=>String(i[0])).concat(Array.isArray(payload.fora)?payload.fora.map(String):[]));
+ const missing=[...known].filter(([id,c])=>!present.has(id)&&c.referencia_tv.origem==='painel.newbr.top').map(([id,c])=>({id,nome:c.nome,valor:Number(c.valor),venc:String(c.data_vencimento||'').slice(0,10)}));
+ const blocked=!missing.length?'':!payload.total||payload.total!==payload.lidos||present.size!==payload.lidos?'incompleta':!Array.isArray(payload.fora)?'favorito':payload.filtro?'filtro':missing.length>3&&missing.length*2>known.size?'muitos':'';
+ return {removed:blocked?[]:missing,missing:missing.length,blocked,kept,records,changes,recognized,incomplete:payload.total>payload.lidos?payload.total-payload.lidos:0,unread:Math.max(0,payload.lidos-payload.clientes.length),unknownTotal:!payload.total};
 }
