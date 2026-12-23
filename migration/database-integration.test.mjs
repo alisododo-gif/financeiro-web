@@ -11,7 +11,7 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  d.routines=JSON.parse(await fs.readFile(new URL('test-fixtures/baseline-routines.json',root),'utf8')).map(x=>({definition:x.definition}));
  const baseline={format:'FinanceiroProDatabaseBackupV2',version:2,consistent:true,definition:d,tables:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,[]])),counts:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,0]))};
  await restoreApplication(db,baseline);await db.exec('GRANT ALL ON ALL TABLES IN SCHEMA public,financeiropro_operacoes TO service_role;');
- for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql','20261222_02_drop_unused_tables.sql','20261222_03_tv_keep_local_price.sql','20261223_01_billing_queue.sql','20261223_02_billing_same_link.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
+ for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql','20261222_02_drop_unused_tables.sql','20261222_03_tv_keep_local_price.sql','20261223_01_billing_queue.sql','20261223_02_billing_same_link.sql','20261223_03_billing_last_place.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
  await db.exec("INSERT INTO public.usuarios(id,usuario,senha,status,is_admin,role) VALUES (1,'synthetic_admin',repeat('a',64),'ativo',true,'admin'),(2,'synthetic_user',repeat('b',64),'ativo',false,'user');INSERT INTO financeiropro_operacoes.access_settings(id,modules,contact) VALUES(true,'{\"contas\":true,\"novo_lancamento\":true,\"movimentacoes\":true,\"clientes\":true,\"cartoes\":true,\"visao_geral\":true,\"vencimentos\":true}','5565999990000');");
  const call=async(owner,key)=>db.query("select public.fp_financeiro_modulo_v1($1,'contas','criar',null,$2::jsonb,null,$3::uuid,'contas') result",[owner,JSON.stringify({nome:'Synthetic '+owner,saldo:0}),key]);
  const keys=Array.from({length:60},()=>crypto.randomUUID());await Promise.all(keys.map((key,i)=>call(i%2+1,key)));
@@ -61,6 +61,9 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  assert.deepEqual(await nomes(),['Ana','Davi']);assert.equal(await enviada('5565999990001'),true);
  assert.deepEqual((await target.query('select public.fp_cobrancas_v1(2) r')).rows[0].r.map(x=>x.situacao),['enviada','enviada','telefone','sem_confirmacao']);
  assert.deepEqual(await nomes(),['Davi']);assert.deepEqual(await nomes(),['Davi']);assert.equal(await enviada('65999990004'),true);assert.deepEqual(await nomes(),[]);
+ // Quem falha sempre não passa na frente de quem já teve mais tentativas.
+ await target.exec("UPDATE financeiropro_operacoes.cobrancas SET enviado_em=NULL,falhas=CASE WHEN cliente_id=(SELECT id FROM public.clientes WHERE nome='Davi') THEN 4 ELSE 0 END WHERE usuario_id=2");
+ assert.deepEqual(await nomes(),['Bia','Davi','Ana']);assert.deepEqual(await nomes(),['Davi','Ana','Bia']);assert.deepEqual(await nomes(),['Ana','Bia','Davi']);
  await assert.rejects(()=>lista('b'.repeat(64)),/Acesso/);await target.exec('RESET ROLE;SET ROLE anon');await assert.rejects(()=>lista());await target.exec('RESET ROLE');
  await target.exec('DELETE FROM financeiropro_operacoes.shortcut_keys WHERE usuario_id=2');
  // A exclusão de usuário continua apagando só os dados dele.
