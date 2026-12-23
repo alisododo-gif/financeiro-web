@@ -2,7 +2,7 @@ import {compareTV,tvBookmarklet} from './tv-reader.mjs';
 export const tvImportUI=String.raw`
 const compareTV=${compareTV.toString()};
 const tvBookmarklet=${JSON.stringify(tvBookmarklet)},tvPanelURL='https://painel.newbr.top/#/customers';
-let tvEnabled=false,tvBusy=false,tvRecords=[],tvRemoved=[],tvDone='';
+let tvEnabled=false,tvBusy=false,tvRecords=[],tvRemoved=[],tvAsk='',tvDone='';
 const tvButton=node('button','Importar TV');tvButton.type='button';tvButton.className='outlined tv-import';tvButton.hidden=true;moduleActions.append(tvButton);
 const tvDialog=node('dialog');tvDialog.className='fp-dialog';tvDialog.setAttribute('aria-label','Importar clientes de TV');formDialog.closest('main').append(tvDialog);
 const tvBody=node('div'),tvStatus=node('p'),tvActions=node('div'),tvClose=node('button','Fechar'),tvSetup=node('button','Instalar favorito'),tvOpen=node('button','Abrir painel de TV'),tvSave=node('button','Confirmar');
@@ -20,14 +20,14 @@ function tvInstall(){
 }
 function tvOpenPanel(){window.open(tvPanelURL,'_blank','noopener');tvGuide();}
 function tvReview(payload,customers){
- const result=compareTV(payload,customers),list=node('ul');list.className='tv-changes';tvRecords=result.records;tvRemoved=result.removed.map(c=>c.id);const gone=result.removed.length;
+ const result=compareTV(payload,customers),list=node('ul');list.className='tv-changes';tvRecords=result.records;tvRemoved=result.removed.map(c=>c.id);const gone=result.removed.length;tvAsk=gone&&result.askTotal?'O painel mostra '+payload.lidos+' clientes no total, sem busca nem filtro? Se mostrar mais, cancele: a lista veio incompleta e sairia gente errada.':'';
  for(const c of result.removed){const item=node('li','Excluir: '+c.nome+' · '+money(c.valor)+' · vence '+tvDate(c.venc));item.className='tv-remove';list.append(item);}
  for(const c of result.changes)list.append(node('li',(c.tipo==='novo'?'Novo: ':'')+c.nome+' · '+(c.antes&&c.antes.valor!==c.valor?money(c.antes.valor)+' → ':'')+money(c.valor)+' · vence '+(c.antes&&c.antes.venc!==c.venc?tvDate(c.antes.venc)+' → ':'')+tvDate(c.venc)));
  const news=result.changes.filter(c=>c.tipo==='novo').length;
  tvBody.replaceChildren(node('p',payload.clientes.length+' clientes lidos do painel · '+news+' novos · '+(result.changes.length-news)+' com mudança'+(gone?' · '+gone+' para excluir':'')+'.'));
  if(gone)tvBody.append(node('p',(gone===1?'1 cliente não está':gone+' clientes não estão')+' mais no painel e '+(gone===1?'será excluído':'serão excluídos')+' do FinanceiroPro ao confirmar.'));
  tvDone='Pronto: '+news+' novos e '+(result.changes.length-news)+' atualizados'+(gone?' · '+gone+(gone===1?' excluído':' excluídos'):'')+'.';
- const why={favorito:'Para excluir quem saiu do painel, atualize o favorito uma vez: toque em Importar TV, Instalar favorito, e troque o antigo pelo novo.',filtro:'Há uma busca preenchida no painel. Limpe a busca e toque no favorito de novo para excluir quem saiu.',muitos:result.missing+' clientes seus não vieram do painel, mais da metade. Por segurança nenhum será excluído. Confira se o painel está sem filtros.'}[result.blocked];if(why)tvBody.append(node('p',why));
+ const why={incompleta:'A lista do painel veio incompleta, por isso ninguém será excluído.',favorito:'Para excluir quem saiu do painel, atualize o favorito uma vez: toque em Importar TV, Instalar favorito, e troque o antigo pelo novo.',filtro:'Há uma busca preenchida no painel. Limpe a busca e toque no favorito de novo para excluir quem saiu.',muitos:result.missing+' clientes seus não vieram do painel, mais da metade. Por segurança nenhum será excluído. Confira se o painel está sem filtros.'}[result.blocked];if(why)tvBody.append(node('p',why));
  if(result.kept)tvBody.append(node('p',result.kept+(result.kept===1?' cliente ficou':' clientes ficaram')+' com o valor que está no FinanceiroPro, diferente do painel.'));
  if(result.incomplete)tvBody.append(node('p','Atenção: faltaram '+result.incomplete+' clientes. No painel, escolha 100 por página e toque no favorito de novo para trazer todos.'));
  else if(result.unknownTotal)tvBody.append(node('p','Confira se esse é o total de clientes que aparece no painel.'));
@@ -45,7 +45,7 @@ async function tvReceive(){
  }catch(e){tvBody.replaceChildren();tvShow('go');tvStatus.textContent=e.message;}
 }
 tvButton.onclick=()=>tvReady()?tvOpenPanel():tvInstall();tvOpen.onclick=tvOpenPanel;tvSetup.onclick=tvInstall;tvClose.onclick=()=>{if(!tvBusy)tvDialog.close();};tvDialog.addEventListener('cancel',e=>{if(tvBusy)e.preventDefault();});
-tvSave.onclick=async()=>{if(tvBusy)return;tvBusy=true;tvSave.disabled=tvClose.disabled=true;tvStatus.textContent='Salvando...';
+tvSave.onclick=async()=>{if(tvBusy||tvAsk&&!await ask(tvAsk)||tvBusy)return;tvBusy=true;tvSave.disabled=tvClose.disabled=true;tvStatus.textContent='Salvando...';
  try{const response=await fetch('/api/clientes/importar-tv',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json','x-financeiro-operacao':'1'},body:JSON.stringify({registros:tvRecords,excluir:tvRemoved,aplicar:true})}),result=await response.json();if(!response.ok)throw Error(result.erro||'Não foi possível importar.');
   tvRecords=[];tvRemoved=[];tvSave.hidden=true;tvClose.textContent='Fechar';tvStatus.textContent=tvDone;document.dispatchEvent(new Event('fp:data-changed'));await perform(load);
  }catch(e){tvStatus.textContent=e.message;}finally{tvBusy=false;tvSave.disabled=tvClose.disabled=false;}};

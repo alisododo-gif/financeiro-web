@@ -20,8 +20,10 @@ export async function readTVPanel(){
    const venc=dates((cells[1]||[]).join(' '))[0]||(every.length===1?every[0]:null),valor=money(all),sit=/\b(Ativo|Vencido)\b/i.exec(all)?.[1];
    if(venc&&valor)found.set(id,[id,nome,valor,venc,sit?sit[0].toUpperCase()+sit.slice(1).toLowerCase():null]);
   }};
-  const footer=()=>[...d.querySelectorAll('[class*="footer"],[class*="pagina"]')].find(e=>/\d+\s*[-–]\s*\d+\s*(of|de)\s*\d+/i.test(e.textContent)&&e.querySelector('button'));
-  const total=()=>Number(/\d+\s*[-–]\s*\d+\s*(?:of|de)\s*(\d+)/i.exec(footer()?.textContent||'')?.[1]||0);
+  const range=/\d+\s*(?:[-–—]|a|to)\s*\d+\s*(?:of|de)\s*(\d+)/i;
+  // Rodapé pela classe; se o painel usar outra, pelo menor bloco com "1-40 de 40" e botões.
+  const footer=()=>[...d.querySelectorAll('[class*="footer"],[class*="pagina"]')].find(e=>range.test(e.textContent)&&e.querySelector('button'))||[...d.querySelectorAll('div,nav')].filter(e=>!e.querySelector(selector)&&e.querySelector('button')&&range.test(e.textContent)).pop();
+  const total=()=>Number(range.exec(footer()?.textContent||'')?.[1]||0);
   read();
   for(let page=0;page<80&&ids.size<total();page++){
    const next=[...footer().querySelectorAll('button')].find(b=>/next|pr[oó]xim/i.test((b.getAttribute('aria-label')||'')+' '+(b.title||''))&&!b.disabled);if(!next)break;
@@ -56,9 +58,9 @@ export function compareTV(payload,customers){
  const recognized=payload.clientes.filter(i=>known.has(String(i[0]))).length;
  if(known.size>=10&&!recognized)throw Error('A lista do painel não bate com nenhum cliente seu. Nada foi alterado.');
  if(records.length)records.push(...baseline);
- // Só trata como excluído no painel quando a lista chegou inteira, sem busca, e com o favorito que informa todos os IDs.
+ // Só trata como excluído no painel quando se conhecem todos os IDs lidos e não há sinal de lista parcial. Sem o total do painel, quem confere é o usuário.
  const present=new Set(payload.clientes.map(i=>String(i[0])).concat(Array.isArray(payload.fora)?payload.fora.map(String):[]));
  const missing=[...known].filter(([id,c])=>!present.has(id)&&c.referencia_tv.origem==='painel.newbr.top').map(([id,c])=>({id,nome:c.nome,valor:Number(c.valor),venc:String(c.data_vencimento||'').slice(0,10)}));
- const blocked=!missing.length?'':!payload.total||payload.total!==payload.lidos||present.size!==payload.lidos?'incompleta':!Array.isArray(payload.fora)?'favorito':payload.filtro?'filtro':missing.length>3&&missing.length*2>known.size?'muitos':'';
- return {removed:blocked?[]:missing,missing:missing.length,blocked,kept,records,changes,recognized,incomplete:payload.total>payload.lidos?payload.total-payload.lidos:0,unread:Math.max(0,payload.lidos-payload.clientes.length),unknownTotal:!payload.total};
+ const blocked=!missing.length?'':!Array.isArray(payload.fora)&&present.size!==payload.lidos?'favorito':payload.total&&payload.total!==payload.lidos||present.size!==payload.lidos?'incompleta':payload.filtro?'filtro':missing.length>3&&missing.length*2>known.size?'muitos':'';
+ return {askTotal:!payload.total||!Array.isArray(payload.fora),removed:blocked?[]:missing,missing:missing.length,blocked,kept,records,changes,recognized,incomplete:payload.total>payload.lidos?payload.total-payload.lidos:0,unread:Math.max(0,payload.lidos-payload.clientes.length),unknownTotal:!payload.total};
 }

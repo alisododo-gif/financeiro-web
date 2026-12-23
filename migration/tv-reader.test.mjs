@@ -4,7 +4,9 @@ const known=(id,valor,venc,extra={},painel)=>({id:1,nome:'Nome local',telefone:'
 test('exclui só quem saiu do painel e só com leitura completa',()=>{
  const mine=['a','b','c','d'].map(id=>known(id,30,'2027-01-10',{},30)).concat({id:9,nome:'Manual',valor:1,data_vencimento:'2027-01-10',referencia_tv:null}),row=id=>[id,'x',30,'2027-01-10','Ativo'],full={v:1,total:3,lidos:3,filtro:false,fora:['c'],clientes:[row('a'),row('b')]};
  const r=compareTV(full,mine);assert.deepEqual(r.removed.map(c=>c.id),['d']);assert.equal(r.records.length,0);validateTVImport({registros:[],excluir:['d'],aplicar:true});
- for(const [extra,why]of [[{total:4},'incompleta'],[{total:0},'incompleta'],[{fora:undefined,lidos:2,total:2},'favorito'],[{filtro:true},'filtro']]){const x=compareTV({...full,...extra},mine);assert.equal(x.blocked,why);assert.deepEqual(x.removed,[]);}
+ for(const [extra,why]of [[{total:4},'incompleta'],[{total:0,lidos:4},'incompleta'],[{fora:undefined},'favorito'],[{filtro:true},'filtro']]){const x=compareTV({...full,...extra},mine);assert.equal(x.blocked,why);assert.deepEqual(x.removed,[]);}
+ // Painel sem total reconhecido e favorito antigo (caso real): exclui, mas pede conferência do total.
+ const real=compareTV({v:1,total:0,lidos:2,clientes:[row('a'),row('b')]},mine.filter(c=>c.referencia_tv?.id!=='c'));assert.deepEqual(real.removed.map(c=>c.id),['d']);assert.equal(real.askTotal,true);assert.equal(r.askTotal,false);
  const many=Array.from({length:12},(_,i)=>known('k'+i,30,'2027-01-10',{},30));assert.equal(compareTV({v:1,total:1,lidos:1,filtro:false,fora:[],clientes:[row('k1')]},many).blocked,'muitos');
  for(const bad of [{registros:[],excluir:[],aplicar:true},{registros:[],excluir:['x y'],aplicar:true},{registros:[],excluir:'d',aplicar:true}])assert.throws(()=>validateTVImport(bad));});
 const payload=(clientes,total=clientes.length)=>({v:1,total,lidos:clientes.length,clientes});
