@@ -35,7 +35,7 @@ Não retorne a um Worker anterior ao suporte a `session_version`: ele não respe
 
 `GET /api/atalhos/<consulta>` responde somente `clientes_cobrar_amanha`, `movimentacoes_hoje` (vencimentos de hoje) e `faturas_vencendo_hoje`, com o cabeçalho `Authorization` gerado na tela. `usuarios` e `recebimentos_hoje` foram retiradas e respondem lista vazia para não interromper automações já montadas. Existe um único acesso por usuário: gerar outro invalida o anterior.
 
-Fila de cobrança (20261223_01): `cobrar_proximo` entrega um cliente por chamada (lista com um item, ou vazia quando acabou) e o marca como tentado; `cobranca_enviada` confirma o último entregue. O app Atalhos interrompe tudo no primeiro erro, então a execução seguinte continua do próximo cliente. Telefones fora do padrão brasileiro não entram na fila.
+Cobranças (20261223_02): em `clientes_cobrar_amanha`, `GET` entrega todos os que ainda não foram confirmados e `POST` com `{"telefone":"..."}` confirma um envio. O app Atalhos interrompe tudo no primeiro erro; na execução seguinte, quem já foi confirmado não volta e quem travou vai para o fim da lista. Sem o `POST`, a lista vem inteira a cada consulta. Telefones fora do padrão brasileiro não são entregues.
 
 ## Sincronização da TV
 

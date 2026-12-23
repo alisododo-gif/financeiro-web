@@ -11,7 +11,7 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  d.routines=JSON.parse(await fs.readFile(new URL('test-fixtures/baseline-routines.json',root),'utf8')).map(x=>({definition:x.definition}));
  const baseline={format:'FinanceiroProDatabaseBackupV2',version:2,consistent:true,definition:d,tables:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,[]])),counts:Object.fromEntries(d.tables.map(t=>[t.schema+'.'+t.name,0]))};
  await restoreApplication(db,baseline);await db.exec('GRANT ALL ON ALL TABLES IN SCHEMA public,financeiropro_operacoes TO service_role;');
- for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql','20261222_02_drop_unused_tables.sql','20261222_03_tv_keep_local_price.sql','20261223_01_billing_queue.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
+ for(const name of ['20261120_03_sessions_validation.sql','20261120_04_owner_concurrency.sql','20261120_05_complete_backup.sql','20261120_06_delivery_status.sql','20261120_07_revoke_sessions.sql','20261120_08_delivery_visibility.sql','20261222_02_drop_unused_tables.sql','20261222_03_tv_keep_local_price.sql','20261223_01_billing_queue.sql','20261223_02_billing_same_link.sql'])await db.exec(await fs.readFile(new URL('migration/schema/'+name,root),'utf8'));
  await db.exec("INSERT INTO public.usuarios(id,usuario,senha,status,is_admin,role) VALUES (1,'synthetic_admin',repeat('a',64),'ativo',true,'admin'),(2,'synthetic_user',repeat('b',64),'ativo',false,'user');INSERT INTO financeiropro_operacoes.access_settings(id,modules,contact) VALUES(true,'{\"contas\":true,\"novo_lancamento\":true,\"movimentacoes\":true,\"clientes\":true,\"cartoes\":true,\"visao_geral\":true,\"vencimentos\":true}','5565999990000');");
  const call=async(owner,key)=>db.query("select public.fp_financeiro_modulo_v1($1,'contas','criar',null,$2::jsonb,null,$3::uuid,'contas') result",[owner,JSON.stringify({nome:'Synthetic '+owner,saldo:0}),key]);
  const keys=Array.from({length:60},()=>crypto.randomUUID());await Promise.all(keys.map((key,i)=>call(i%2+1,key)));
@@ -54,14 +54,14 @@ test('isolated PostgreSQL: migrations, exact writes, idempotency, permissions an
  // Fila de cobrança: uma falha não prende os outros, ninguém repete e telefone errado fica fora.
  const hash='a'.repeat(64);await target.query('INSERT INTO financeiropro_operacoes.shortcut_keys(usuario_id,token_hash) VALUES(2,$1)',[hash]);
  await target.exec("INSERT INTO public.clientes(nome,telefone,valor,status,data_vencimento,usuario_id) SELECT n,t,40,'Pendente',(now() AT TIME ZONE 'America/Sao_Paulo')::date+1,2 FROM (VALUES('Ana','65999990001'),('Bia','556599990002'),('Cid','55659990003'),('Davi','5565999990004')) v(n,t)");
- const rpc=async(name,arg=hash)=>(await target.query(`select public.${name}($1) r`,[arg])).rows[0].r,queue=async acao=>Object.fromEntries((await target.query('select public.fp_cobrancas_v1(2,$1) r',[acao])).rows[0].r.map(x=>[x.nome,x.situacao]));
+ const lista=async(arg=hash)=>(await target.query('select public.fp_cobrar_lista_v1($1) r',[arg])).rows[0].r,nomes=async()=>(await lista()).map(x=>x.nome),enviada=async fone=>(await target.query('select public.fp_cobrar_enviada_v1($1,$2) r',[hash,fone])).rows[0].r.confirmado;
  await target.exec('SET ROLE service_role');
- assert.deepEqual(await rpc('fp_cobranca_proximo_v1'),[{nome:'Ana',telefone:'+5565999990001',valor:40}]);
- assert.equal((await rpc('fp_cobranca_proximo_v1'))[0].telefone,'+556599990002');assert.equal((await rpc('fp_cobranca_enviada_v1')).confirmado,true);assert.equal((await rpc('fp_cobranca_enviada_v1')).confirmado,false);
- assert.deepEqual(await queue('listar'),{Ana:'sem_confirmacao',Bia:'enviada',Cid:'telefone',Davi:'na_fila'});
- assert.equal((await rpc('fp_cobranca_proximo_v1'))[0].nome,'Davi');assert.deepEqual(await rpc('fp_cobranca_proximo_v1'),[]);
- assert.deepEqual(await queue('recomecar'),{Ana:'na_fila',Bia:'enviada',Cid:'telefone',Davi:'na_fila'});assert.equal((await rpc('fp_cobranca_proximo_v1'))[0].nome,'Ana');
- await assert.rejects(()=>rpc('fp_cobranca_proximo_v1','b'.repeat(64)),/Acesso/);await target.exec('RESET ROLE;SET ROLE anon');await assert.rejects(()=>rpc('fp_cobranca_proximo_v1'));await target.exec('RESET ROLE');
+ assert.deepEqual(await lista(),[{nome:'Ana',telefone:'+5565999990001',valor:40},{nome:'Bia',telefone:'+556599990002',valor:40},{nome:'Davi',telefone:'+5565999990004',valor:40}]);
+ assert.deepEqual(await nomes(),['Bia','Davi','Ana']);assert.equal(await enviada('+556599990002'),true);assert.equal(await enviada('+556599990002'),false);assert.equal(await enviada('123'),false);
+ assert.deepEqual(await nomes(),['Ana','Davi']);assert.equal(await enviada('5565999990001'),true);
+ assert.deepEqual((await target.query('select public.fp_cobrancas_v1(2) r')).rows[0].r.map(x=>x.situacao),['enviada','enviada','telefone','sem_confirmacao']);
+ assert.deepEqual(await nomes(),['Davi']);assert.deepEqual(await nomes(),['Davi']);assert.equal(await enviada('65999990004'),true);assert.deepEqual(await nomes(),[]);
+ await assert.rejects(()=>lista('b'.repeat(64)),/Acesso/);await target.exec('RESET ROLE;SET ROLE anon');await assert.rejects(()=>lista());await target.exec('RESET ROLE');
  await target.exec('DELETE FROM financeiropro_operacoes.shortcut_keys WHERE usuario_id=2');
  // A exclusão de usuário continua apagando só os dados dele.
  const preview=(await target.query("select public.fp_admin_excluir_usuario_v1(1,2,'synthetic_user',true,false,null) r")).rows[0].r;assert.equal(preview.contagens.contas,30);

@@ -33,13 +33,13 @@ test('each operation asks the database for the module that allows it',()=>{
  assert.equal(get('clientes',{tabela:'contas',acao:'listar'}),'clientes');
 });
 test('shortcuts answer only for clients and due items; removed ones return an empty list',async()=>{
- const saved=globalThis.fetch,asked=[];globalThis.fetch=async(url,init)=>{asked.push(JSON.parse(init.body).p_recurso);return Response.json([{nome:'x'}]);};
+ const saved=globalThis.fetch,asked=[];globalThis.fetch=async(url,init)=>{asked.push(JSON.parse(init.body).p_recurso||String(url).split('/rpc/')[1]);return Response.json([{nome:'x'}]);};
  const get=(resource,headers={authorization:'Bearer fp_at_'+'a'.repeat(64)})=>shortcutsEndpoint(new Request('https://example.com/api/atalhos/'+resource,{headers}),{SUPABASE_BACKEND_KEY:'sb_secret_x'});
  try{
   for(const resource of ['clientes_cobrar_amanha','movimentacoes_hoje','faturas_vencendo_hoje']){const r=await get(resource);assert.equal(r.status,200);assert.equal((await r.json()).length,1);}
   for(const resource of ['usuarios','recebimentos_hoje']){const r=await get(resource);assert.equal(r.status,200);assert.deepEqual(await r.json(),[]);}
   assert.equal((await get('clientes_cobrar_amanha',{})).status,401);assert.equal((await get('outra')).status,404);
-  assert.deepEqual(asked,['clientes_cobrar_amanha','movimentacoes_hoje','faturas_vencendo_hoje']);
+  assert.deepEqual(asked,['fp_cobrar_lista_v1','movimentacoes_hoje','faturas_vencendo_hoje']);
  }finally{globalThis.fetch=saved;}
 });
 test('blocking Vencimentos also blocks the permissions it relies on',()=>{

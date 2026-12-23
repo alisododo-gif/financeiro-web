@@ -1,11 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {shortcutsEndpoint} from './shortcuts.mjs';
-test('fila de cobrança usa as funções certas e exige o acesso do atalho',async()=>{
- const original=globalThis.fetch,calls=[];globalThis.fetch=async(url,init)=>{calls.push([String(url).split('/rpc/')[1],JSON.parse(init.body)]);return Response.json(String(url).includes('enviada')?{confirmado:true}:[]);};
- const get=(path,auth)=>shortcutsEndpoint(new Request('https://app.test/api/atalhos/'+path,auth?{headers:{authorization:'Bearer fp_at_'+'a'.repeat(64)}}:{}),{SUPABASE_BACKEND_KEY:'x'});
+test('o mesmo link consulta e confirma as cobranças, sempre com o acesso do atalho',async()=>{
+ const original=globalThis.fetch,calls=[];globalThis.fetch=async(url,init)=>{const name=String(url).split('/rpc/')[1];calls.push([name,JSON.parse(init.body)]);return Response.json(name==='fp_cobrar_enviada_v1'?{confirmado:true}:[]);};
+ const call=(path,body,auth=true)=>shortcutsEndpoint(new Request('https://app.test/api/atalhos/'+path,{method:body===undefined?'GET':'POST',body,headers:auth?{authorization:'Bearer fp_at_'+'a'.repeat(64)}:{}}),{SUPABASE_BACKEND_KEY:'x'}),link='clientes_cobrar_amanha',sent=JSON.stringify({telefone:'+5565999990001'});
  try{
-  assert.equal((await get('cobrar_proximo')).status,401);assert.equal(calls.length,0);
-  assert.deepEqual(await(await get('cobrar_proximo',true)).json(),[]);assert.deepEqual(await(await get('cobranca_enviada',true)).json(),{confirmado:true});await get('clientes_cobrar_amanha',true);
-  assert.deepEqual(calls.map(c=>[c[0],Object.keys(c[1]).length]),[['fp_cobranca_proximo_v1',1],['fp_cobranca_enviada_v1',1],['fp_shortcut_read_v1',2]]);
-  assert.equal((await get('constructor',true)).status,404);
+  assert.equal((await call(link,undefined,false)).status,401);assert.equal((await call(link,sent,false)).status,401);
+  for(const body of ['','x','null','{}','{"telefone":""}','{"telefone":["1"]}'])assert.equal((await call(link,body)).status,400);
+  assert.equal((await call('movimentacoes_hoje',sent)).status,405);assert.equal((await call('cobrar_proximo')).status,404);assert.equal(calls.length,0);
+  assert.deepEqual(await(await call(link)).json(),[]);assert.deepEqual(await(await call(link,sent)).json(),{confirmado:true});await call('movimentacoes_hoje');
+  assert.deepEqual(calls.map(c=>c[0]),['fp_cobrar_lista_v1','fp_cobrar_enviada_v1','fp_shortcut_read_v1']);assert.equal(calls[1][1].p_telefone,'+5565999990001');
  }finally{globalThis.fetch=original;}
 });
