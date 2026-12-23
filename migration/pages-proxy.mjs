@@ -4,7 +4,9 @@ export default {
   const url=new URL(request.url),unsafe=!['GET','HEAD','OPTIONS'].includes(request.method);
   // A página de apresentação foi retirada; links antigos levam ao sistema.
   if(url.pathname==='/site'||url.pathname.startsWith('/site/'))return Response.redirect(url.origin+'/',302);
-  if(unsafe&&request.headers.get('origin')!==url.origin)return new Response('Origem não autorizada',{status:403});
+  // A confirmação de cobrança vem do iPhone, sem origem: não usa cookie e exige o Authorization do atalho.
+  const shortcut=request.method==='POST'&&url.pathname==='/api/atalhos/clientes_cobrar_amanha'&&!request.headers.has('origin');
+  if(unsafe&&!shortcut&&request.headers.get('origin')!==url.origin)return new Response('Origem não autorizada',{status:403});
   if(!env.FINANCEIRO_APP?.fetch)return new Response('Acesso temporariamente indisponível',{status:503});
   const upstream=new URL(url.pathname+url.search,canonical),forwarded=new Request(upstream,request);
   if(request.headers.get('origin')===url.origin)forwarded.headers.set('origin',canonical);
