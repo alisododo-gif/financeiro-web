@@ -35,6 +35,8 @@ Não retorne a um Worker anterior ao suporte a `session_version`: ele não respe
 
 `GET /api/atalhos/<consulta>` responde somente `clientes_cobrar_amanha`, `movimentacoes_hoje` (vencimentos de hoje) e `faturas_vencendo_hoje`, com o cabeçalho `Authorization` gerado na tela. `usuarios` e `recebimentos_hoje` foram retiradas e respondem lista vazia para não interromper automações já montadas. Existe um único acesso por usuário: gerar outro invalida o anterior.
 
+Fila de cobrança (20261223_01): `cobrar_proximo` entrega um cliente por chamada (lista com um item, ou vazia quando acabou) e o marca como tentado; `cobranca_enviada` confirma o último entregue. O app Atalhos interrompe tudo no primeiro erro, então a execução seguinte continua do próximo cliente. Telefones fora do padrão brasileiro não entram na fila.
+
 ## Sincronização da TV
 
 Preserve o processo e o proprietário definidos em [migration/TV-INTEGRATION.md](migration/TV-INTEGRATION.md). Os ajustes desta entrega não alteram clientes, telefones personalizados, pagamentos ou agendamento de sincronização.

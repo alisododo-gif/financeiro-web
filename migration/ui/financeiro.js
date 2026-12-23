@@ -78,12 +78,14 @@ function renderSummary(){const due=table==='vencimentos';searchLabel.hidden=due;
 }
 function dueInvoices(month){return cards.map(card=>{const invoiceMonthKey=shiftMonth(month,-invoiceDueOffset(card)),state=invoiceState(card,rows,invoiceMonthKey);return {card,pago:state.pending===0,state,month:invoiceMonthKey};}).filter(entry=>entry.state.count);}
 function dueTotals(){const month=periodFilter.value,cents=n=>Math.round(Number(n||0)*100);let pending=0,paid=0;for(const r of dueRows(rows,month))if(r.pago)paid+=cents(r.valor);else pending+=cents(r.valor);for(const {state} of dueInvoices(month)){pending+=cents(state.pending);paid+=cents(state.total)-cents(state.pending);}return {pending:pending/100,paid:paid/100};}
+// Mesma regra do banco (telefone_br_v1): DDD + 8 ou 9 dígitos, com ou sem o 55.
+const validPhone=value=>{const digits=String(value||'').replace(/\D/g,'');return /^[1-9][1-9](9\d{8}|[2-9]\d{7})$/.test(/^55\d{10,11}$/.test(digits)?digits.slice(2):digits);};
 function displayCustomers(){
  const selected=customerList(rows,searchInput.value,stateFilter.value),grid=node('div');grid.className='customer-grid';
  filteredCount=selected.length;currentPage=Math.max(1,Math.min(currentPage,Math.ceil(filteredCount/pageSize)||1));
  for(const r of selected.slice((currentPage-1)*pageSize,currentPage*pageSize)){
   const card=node('article');card.className='customer-compact';const head=node('header'),name=node('h3',r.nome),id=node('small','ID '+r.id);id.className='customer-id';head.append(name,id);card.append(head);
-  const phone=node('p',r.telefone||'Telefone não informado');phone.className='customer-phone';card.append(phone);
+  const phone=node('p',r.telefone||'Telefone não informado');phone.className='customer-phone';if(r.telefone&&!validPhone(r.telefone)){phone.textContent+=' · confira o número';phone.classList.add('phone-wrong');}card.append(phone);
   const facts=node('div');facts.className='customer-facts';for(const [label,value]of [['Valor',money(r.valor)],['Vencimento',r.data_vencimento?String(r.data_vencimento).split('-').reverse().join('/'):'Sem data']]){const item=node('div');item.append(node('small',label),node('strong',value));facts.append(item);}card.append(facts);
   const status=node('div');status.className='customer-status';const badge=node('span',r.status||'Pendente');badge.className='status-pill'+(r.status==='Pago'?' paid':'');status.append(badge);card.append(status);
   if(r.referencia_tv){const source=node('details');source.append(node('summary','Origem TV'),node('span',r.referencia_tv.usuario+' · '+r.referencia_tv.id));card.append(source);}
