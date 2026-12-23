@@ -3126,3 +3126,25 @@ body {
   display: flex;
   justify-content: flex-start;
 }
+
+/* Revisão de 23/12: leitura nos dois temas e destaque do que vence. */
+.login-logo,.sidebar .sidebar-brand{display:grid;justify-items:center;gap:4px;min-height:0;margin:0}
+.login-logo img,.sidebar .sidebar-brand img{display:block;aspect-ratio:400/202;height:auto;max-height:none;object-fit:cover;object-position:top;filter:none}
+.login-logo img{width:190px}
+.sidebar .sidebar-brand img{width:120px}
+.login-logo::after,.sidebar .sidebar-brand::after{content:'FinanceiroPro Web';color:var(--ink);font-weight:750;letter-spacing:-.03em}
+.login-logo::after{font-size:22px}
+.sidebar .sidebar-brand::after{font-size:15px}
+.login-card>p{color:var(--muted);text-align:center;margin:14px 0 4px}
+.login-card form label{margin:14px 0}
+.login-card .hint{display:block;text-align:center;margin-top:14px}
+.status-pill.late{color:var(--red);background:color-mix(in srgb,var(--red) 14%,transparent)}
+.status-pill.soon{color:var(--warning);background:color-mix(in srgb,var(--warning) 14%,transparent)}
+.due-section-title.late{color:var(--red)}
+.main #rows .financial-compact>.status-pill{flex:0 0 auto!important;width:max-content!important;max-width:100%;margin:2px 0 4px;font-size:11px}
+.customer-compact .status-pill{font-size:11px}
+.fp-dialog input:invalid:not(:user-invalid){border-color:var(--line)!important;box-shadow:none!important}
+#admin-content .admin-kpis .kpi{min-height:0;padding:14px 18px}
+#admin-content .access-user>button{margin-top:18px}
+.fp-confirm>input{width:100%}
+@media(max-width:760px){.main .card.module-head>p:not([role]){margin:0 0 10px!important}}

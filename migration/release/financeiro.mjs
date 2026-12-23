@@ -4,13 +4,8 @@ import {tvImportUI} from '../tv-import-ui.mjs';
 import {clientShortcutsUI} from '../client-shortcuts-ui.mjs';
 import {modalHelpers} from '../modal-ui.mjs';
 import { launchRows } from '../launch.mjs';
-import {invoiceState,dueRows,shiftMonth,invoiceDueOffset,invoiceDueDate} from '../monthly.mjs';
+import {invoiceState,dueRows,shiftMonth,invoiceDueOffset,invoiceDueDate,daysUntil,dueLabel,customerList} from '../monthly.mjs';
 import {createReadCache} from '../read-cache.mjs';
-function customerList(rows,query='',state=''){
- const normalize=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR').trim();
- const term=normalize(query);
- return rows.filter(r=>(!term||normalize(r.nome).includes(term))&&(!state||(state==='done'?r.status==='Pago':r.status!=='Pago'))).sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR',{sensitivity:'base'})||Number(a.id)-Number(b.id));
-}
 
 const RPC='https://hkfyvhthfshnddduckjs.supabase.co/rest/v1/rpc/fp_financeiro_modulo_v1';
 const TABLES=['contas','cartoes','movimentacoes','clientes'];
@@ -24,7 +19,7 @@ export async function handle(request,env){
  let stage='sessao';
  try{
   const auth=await env.PROD_API.fetch(new Request('https://financeiropro-migracao-preview.alisododo.workers.dev/api/me',{headers:{cookie:request.headers.get('cookie')||''}}));
-  if(!auth.ok) return json({erro:'Entre novamente pelo login legado'},auth.status===401?401:503);
+  if(!auth.ok) return json({erro:'Sua entrada venceu. Entre novamente.'},auth.status===401?401:503);
   const user=await auth.json();
   if(!Number.isSafeInteger(Number(user?.id))||Number(user.id)<=0) return json({erro:'Sessão inválida'},403);
   stage='leitura';
@@ -45,17 +40,17 @@ export async function handle(request,env){
   stage='banco';
   const response=await fetch(RPC,{method:'POST',redirect:'manual',signal:AbortSignal.timeout(15000),headers:{apikey:env.SUPABASE_BACKEND_KEY,...(env.SUPABASE_BACKEND_KEY.startsWith('eyJ')?{authorization:'Bearer '+env.SUPABASE_BACKEND_KEY}:{}),'content-type':'application/json'},body:JSON.stringify({p_usuario:Number(user.id),p_tabela:input.tabela,p_acao:input.acao,p_id:input.id??null,p_dados:input.dados??{},p_versao:input.versao??null,p_chave:input.chave??null,p_modulo:input.modulo??null})});
   if(!response.ok){const error=await response.json().catch(()=>({}));const status=error.code==='40001'||error.code==='23503'?409:error.code==='42501'?403:error.code==='P0002'?404:['22023','22007','22008','22P02','23502','23514','23505'].includes(error.code)?400:502;
-   return json({erro:status===502?'Banco temporariamente indisponível':error.code==='23503'?'O registro tem movimentações associadas. Preserve o histórico.':error.message},status);}
+   return json({erro:status===502?'O sistema está fora do ar por um momento. Tente de novo em instantes.':error.code==='23503'?'O registro tem movimentações associadas. Preserve o histórico.':error.message},status);}
   stage='resposta';
   return json(await response.json());
- }catch(error){console.error('Homologacao request failed',stage,error?.name);return json({erro:'Não foi possível concluir. Código H-'+stage+'. Atualize e tente novamente com a mesma chave.'},502);}
+ }catch(error){console.error('Financeiro request failed',stage,error?.name);return json({erro:'Não foi possível concluir agora. Atualize a tela e confira antes de tentar de novo.'},502);}
 }
 // Telas em migration/ui/financeiro.{html,css,js}. Aqui entram só as regras compartilhadas com o servidor.
 export const html=financeiroHTML;
 export const css=financeiroCSS;
 export const script=fill(financeiroJS,{
  'cache-de-leitura':String.raw`const createReadCache=${createReadCache.toString()};`,
- 'regras-financeiras':String.raw`const customerList=${customerList.toString()};
+ 'regras-financeiras':String.raw`const daysUntil=${daysUntil.toString()};const dueLabel=${dueLabel.toString()};const customerList=${customerList.toString()};
 const invoiceState=${invoiceState.toString()};const dueRows=${dueRows.toString()};const shiftMonth=${shiftMonth.toString()};const invoiceDueOffset=${invoiceDueOffset.toString()};const invoiceDueDate=${invoiceDueDate.toString()};`,
  'janelas':String.raw`${modalHelpers}`,
  'importacao-tv':String.raw`${tvImportUI}`,

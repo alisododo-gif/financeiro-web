@@ -7,7 +7,7 @@ let adminUsers=[],isAdmin=false;
 async function api(path, init={}) {
   const response=await fetch('/api/'+path,{credentials:'same-origin',cache:'no-store',...init});
   let data;
-  try{data=await response.json()}catch{throw new Error('Resposta inesperada do servidor.');}
+  try{data=await response.json()}catch{throw new Error('O sistema não respondeu direito. Tente de novo em instantes.');}
   if(!response.ok)throw new Error(data?.erro||'Não foi possível concluir a consulta.');
   return data;
 }
@@ -28,10 +28,10 @@ async function login(event){
   const btn=$('login-btn');btn.disabled=true;btn.textContent='Verificando...';
   try{
     await api('login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({usuario:$('usuario').value,senha:$('senha').value})});
-    $('senha').value='';try{localStorage.setItem('fp-last-activity',String(Date.now()));}catch{}location.replace('/app');
+    $('senha').value='';try{localStorage.setItem('fp-last-activity',String(Date.now()));}catch{}if(/^#tv=/.test(location.hash))location.reload();else location.replace('/app');
   }catch(error){setMessage('login-error',error.message);}finally{btn.disabled=false;btn.textContent='Entrar com segurança';}
 }
-async function logout(){try{await api('logout',{method:'POST'});document.dispatchEvent(new Event('fp:session-reset'));location.replace('/app');}catch(error){setMessage('app-error','Nao foi possivel sair. Tente novamente.');}}
+async function logout(){try{await api('logout',{method:'POST'});document.dispatchEvent(new Event('fp:session-reset'));location.replace('/app');}catch(error){setMessage('app-error','Não foi possível sair. Tente novamente.');}}
 
 function bind(){
  $('login-form').addEventListener('submit',login);$('logout-btn').addEventListener('click',logout);
@@ -74,7 +74,7 @@ function renderAdminUsers(){
  const filter=$('admin-search').value.trim().toLocaleLowerCase('pt-BR');
  const root=$('admin-tbody');root.replaceChildren();
  const found=createdUsers().filter(u=>String(u.usuario).toLocaleLowerCase('pt-BR').includes(filter));
- if(!found.length){const row=el('tr','');const cell=el('td','','Nenhum usuário criado ainda.');cell.colSpan=4;row.append(cell);root.append(row);return;}
+ if(!found.length){const row=el('tr','');const cell=el('td','','Nenhum usuário criado ainda.');cell.textContent=filter?'Nenhum usuário encontrado.':cell.textContent;cell.colSpan=4;row.append(cell);root.append(row);return;}
  for(const user of found){
   const row=el('tr','admin-row');row.append(el('td','',user.usuario));
   const statusCell=el('td',''),badge=el('span','admin-badge '+user.status,adminStatus(user.status));statusCell.append(badge);row.append(statusCell);
@@ -170,7 +170,7 @@ async function exportEncryptedBackup(e){
  const first=$('backup-pass'),repeat=$('backup-repeat'),button=$('backup-export');
  backupNotice('');
  if(first.value.length<16||first.value!==repeat.value){backupNotice('A frase precisa ter ao menos 16 caracteres e ser igual nos dois campos.');return;}
- button.disabled=true;button.textContent='Gerando backup protegido...';
+ button.disabled=true;button.textContent='Gerando...';
  try{
   const response=await fetch('/api/backup/export',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json','x-financeiro-backup':'1'},body:JSON.stringify({frase:first.value})});
   if(!response.ok){const info=await response.json().catch(()=>({}));throw Error(info.erro||'Falha ao exportar backup.');}
@@ -179,19 +179,19 @@ async function exportEncryptedBackup(e){
   const objectUrl=URL.createObjectURL(blob),link=document.createElement('a');
   link.href=objectUrl;link.download='financeiropro-'+new Date().toISOString().slice(0,10)+'.fpbackup';
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
-  backupNotice('Arquivo criptografado preparado. Confirme que foi salvo e use o verificador abaixo. Guarde a frase de proteção separadamente.',true);
- }catch(error){backupNotice(error.message);}finally{first.value='';repeat.value='';button.disabled=false;button.textContent='⬇️ Exportar backup criptografado';}
+  backupNotice('Cópia pronta. Confira se o arquivo foi salvo e guarde a frase em outro lugar.',true);
+ }catch(error){backupNotice(error.message);}finally{first.value='';repeat.value='';button.disabled=false;button.textContent='Baixar cópia';}
 }
 async function verifyEncryptedBackup(e){
  e.preventDefault();if(!isAdmin)return;backupNotice('');
  const file=$('backup-file').files[0],field=$('backup-verify-pass'),button=$('backup-verify');
  if(!file||file.size>20*1024*1024){backupNotice('Selecione um arquivo .fpbackup de até 20 MB.');return;}
- button.disabled=true;button.textContent='Conferindo cópia local...';
+ button.disabled=true;button.textContent='Conferindo...';
  try{
   const summary=await backupDecrypt(await file.arrayBuffer(),field.value);
   const report=Object.keys(summary.tables).map(name=>name+': '+summary.tables[name]).join(' · ');
-  backupNotice('Cópia descriptografada e conferida LOCALMENTE. '+summary.total+' registros. '+report+'. Ainda falta testar a restauração em PostgreSQL independente.',true);
- }catch(error){backupNotice(error.message)}finally{field.value='';button.disabled=false;button.textContent='🔎 Verificar cópia local';}
+  backupNotice('Cópia íntegra: '+summary.total+' registros. '+report+'.',true);
+ }catch(error){backupNotice(error.message)}finally{field.value='';button.disabled=false;button.textContent='Conferir cópia';}
 }
 
 document.getElementById('logout-btn').textContent='Sair de todos os aparelhos';bind();api('me').then(show).catch(()=>show(null));

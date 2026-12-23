@@ -4,19 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
-  <meta name="theme-color" content="#112139">
   <title>FinanceiroPro Web</title>
   <link rel="stylesheet" href="/static/app.css">
   <script defer src="/static/app.js"></script>
 <link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b111b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="FinanceiroPro Web"><link rel="apple-touch-icon" sizes="180x180" href="/static/app-icon-v2-180.png"><link rel="icon" type="image/png" sizes="32x32" href="/static/app-icon-v2-32.png"><script defer src="/static/mobile-app.js"></script><link rel="stylesheet" href="/static/premium.css?v=mobile-parity-3"><script defer src="/static/production-navigation.js"></script><script defer src="/static/experience.js?v=mobile-parity-3"></script><script defer src="/static/access.js"></script><style id="fp-admin-tab-contrast">#admin-content .admin-tabs [role="tab"]{color:var(--ink)!important;background:var(--surface-2)!important;border:1px solid var(--line)!important}#admin-content .admin-tabs [role="tab"][aria-selected="true"]{color:var(--accent-ink)!important;background:var(--accent)!important;border-color:var(--accent)!important}#admin-content .admin-tabs [role="tab"]:focus-visible{outline:3px solid var(--blue);outline-offset:2px}</style></head>
 <body>
-  <header class="topbar"><div class="brand-logo"><img class="logo-header" src="/static/financeiropro-logo.webp" alt="FinanceiroPro Web" width="200" height="126"><em>FINANCEIROPRO WEB</em></div><div id="status" class="status">Versão de testes • Financeiro em leitura • Admin restrito</div></header>
+  <header class="topbar"><div class="brand-logo"><img class="logo-header" src="/static/financeiropro-logo.webp" alt="FinanceiroPro Web" width="200" height="126"><em>FINANCEIROPRO WEB</em></div><div id="status" class="status">Seu financeiro, em um só lugar</div></header>
   <main>
     <section id="login-panel" class="login-card">
       <div class="login-logo"><img src="/static/financeiropro-logo.webp" alt="FinanceiroPro Web" width="244" height="154"></div>
       <p>Entre com seu usuário e senha para acompanhar seus clientes e vencimentos.</p>
       <form id="login-form">
-        <label>Usuário<input name="usuario" id="usuario" type="text" autocomplete="username" required maxlength="80" autofocus></label>
+        <label>Usuário<input name="usuario" id="usuario" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="80" autofocus></label>
         <label>Senha<input name="senha" id="senha" type="password" autocomplete="current-password" required></label>
         <button id="login-btn" type="submit">Entrar com segurança</button>
       </form>
@@ -36,7 +35,7 @@
         </div>
         <div class="admin-columns">
           <article class="card"><h3>Novo usuário</h3><form id="admin-create-form" class="admin-form">
-            <label>Usuário<input name="usuario" id="new-usuario" minlength="3" maxlength="80" autocomplete="off" required></label>
+            <label>Usuário<input name="usuario" id="new-usuario" minlength="3" maxlength="80" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
             <label>Senha inicial<input name="senha" id="new-senha" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
             <label>Telefone (com DDD)<input name="telefone" id="new-telefone" maxlength="25" inputmode="tel" placeholder="(65) 99999-9999"></label>
             <button type="submit" class="primary-btn">Criar usuário</button>
@@ -44,25 +43,24 @@
         </div>
         <article class="card"><div class="heading"><h3>Usuários</h3><label class="admin-search">Buscar usuário<input id="admin-search" type="search" placeholder="Digite o usuário"></label></div>
           <div class="table-area"><table class="admin-table"><thead><tr><th>Usuário</th><th>Situação</th><th>Telefone</th><th>Ações</th></tr></thead><tbody id="admin-tbody"><tr><td colspan="4">Consultando...</td></tr></tbody></table></div>
-          <p class="help">Suspender mantém os dados. Excluir exige o nome do usuário e uma confirmação final para apagar o cadastro e todos os dados vinculados.</p>
+          <p class="help">Suspender bloqueia a entrada e mantém os dados. Excluir apaga o usuário e tudo o que é dele.</p>
         </article>
         <article class="card backup-card" id="backup-card">
-          <h3>🔐 Cópia de segurança criptografada</h3>
-          <p>Exporte as <b>tabelas e configurações da aplicação</b> do FinanceiroPro para um arquivo protegido por uma frase de segurança. Contém cadastros de usuários e valores financeiros; guarde em local privado.</p>
-          <p class="help"><strong>Atenção:</strong> esta cópia usa um snapshot consistente do banco da aplicação; não inclui os serviços Auth/Storage do provedor ou segredos da Cloudflare. A restauração deve ocorrer em banco separado antes de qualquer recuperação em produção. <strong></strong></p>
+          <h3>Cópia de segurança</h3>
+          <p>Baixe um arquivo com todos os clientes, vencimentos e usuários, trancado por uma frase que só você sabe.</p>
           <form id="backup-form" class="backup-form">
-            <label>Frase de proteção do arquivo (mínimo 16 caracteres)<input id="backup-pass" type="password" minlength="16" maxlength="128" autocomplete="new-password" required placeholder="Escolha uma frase longa e exclusiva"></label>
-            <label>Confirme a frase de proteção<input id="backup-repeat" type="password" minlength="16" maxlength="128" autocomplete="new-password" required></label>
-            <button id="backup-export" type="submit" class="primary-btn">⬇️ Exportar backup criptografado</button>
+            <label>Frase de proteção (16 letras ou mais)<input id="backup-pass" type="password" minlength="16" maxlength="128" autocomplete="new-password" required placeholder="Ex.: uma frase que só você sabe"></label>
+            <label>Repita a frase<input id="backup-repeat" type="password" minlength="16" maxlength="128" autocomplete="new-password" required></label>
+            <button id="backup-export" type="submit" class="primary-btn">Baixar cópia</button>
           </form>
-          <p class="help">Sem essa frase, o arquivo <code>.fpbackup</code> não poderá ser recuperado. A frase não é armazenada no sistema. Nenhum dado é transferido para serviços externos além do Supabase e do seu Cloudflare.</p>
+          <p class="help">Sem a frase não dá para abrir o arquivo, e ela não fica guardada no sistema. Anote em lugar seguro.</p>
           <div class="backup-verify">
-            <h4>✅ Conferir integridade do arquivo no navegador</h4>
-            <p>Selecione seu arquivo <code>.fpbackup</code> e informe a frase. A verificação é feita localmente; o arquivo não é enviado ao servidor. Isso valida a leitura dos dados, <b>não substitui um teste de restauração em banco separado.</b></p>
+            <h4>Conferir uma cópia</h4>
+            <p>Escolha o arquivo e digite a frase para ver se a cópia está boa. O arquivo não sai do seu aparelho.</p>
             <form id="backup-verify-form" class="backup-form">
-              <label>Arquivo .fpbackup<input id="backup-file" type="file" accept=".fpbackup,application/octet-stream" required></label>
-              <label>Frase do backup<input id="backup-verify-pass" type="password" autocomplete="off" required></label>
-              <button id="backup-verify" type="submit" class="outlined">🔎 Verificar cópia local</button>
+              <label>Arquivo da cópia<input id="backup-file" type="file" accept=".fpbackup,application/octet-stream" required></label>
+              <label>Frase da cópia<input id="backup-verify-pass" type="password" autocomplete="off" required></label>
+              <button id="backup-verify" type="submit" class="outlined">Conferir cópia</button>
             </form>
           </div>
           <p id="backup-error" class="notice hidden" role="alert"></p>
